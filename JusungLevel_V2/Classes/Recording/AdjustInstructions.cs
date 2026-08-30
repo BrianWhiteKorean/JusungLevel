@@ -2,7 +2,7 @@
 using System.Drawing;
 using System.Drawing.Drawing2D;
 
-namespace JusungLevel_V2.Classes
+namespace JusungLevel_V2.Classes.Recording
 {
     public class AdjustInstructions
     {

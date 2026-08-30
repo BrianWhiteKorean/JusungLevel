@@ -1,4 +1,5 @@
 ﻿using JusungLevel_V2.Classes;
+using JusungLevel_V2.Classes.Recording;
 using System;
 using System.Drawing;
 using System.Globalization;
@@ -128,6 +129,7 @@ namespace JusungLevel_V2.UserControls
             }
 
             zeroCalibration = new ZeroCalibrationModule(120, Y(58), 376, Y(245));
+            SharedZeroCalibration.ApplyTo(zeroCalibration);
             measurement = new Measurement(386, Y(58), 642, Y(237));
             targetReference = new TargetReference(652, Y(58), 908, Y(237));
             levelingResult = new LevelingResult(918, Y(58), 1908, Y(245));
@@ -1367,6 +1369,7 @@ namespace JusungLevel_V2.UserControls
         {
             try
             {
+                SharedZeroCalibration.ApplyTo(zeroCalibration);
                 bool hasLiveValues = IsLiveSensorAvailable();
                 SerialSensorFrame liveFrame = hasLiveValues
                     ? _lastLiveSensorFrame
@@ -1384,6 +1387,7 @@ namespace JusungLevel_V2.UserControls
                         dialog.P2Offset,
                         dialog.P3Offset,
                         dialog.P4Offset);
+                    SharedZeroCalibration.UpdateFrom(zeroCalibration);
                 }
 
                 pictureBox1.Invalidate(zeroCalibration.Bounds);

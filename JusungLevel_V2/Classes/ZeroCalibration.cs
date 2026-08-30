@@ -1,6 +1,8 @@
 ﻿using System.Collections.Generic;
 using System.Drawing;
 
+using JusungLevel_V2.Classes.Recording;
+
 namespace JusungLevel_V2.Classes
 {
     public class ZeroCalibrationModule
@@ -61,6 +63,11 @@ namespace JusungLevel_V2.Classes
             {
                 SetValueRect(valueRect.Key, valueRect.Value);
             }
+        }
+
+        public void SetButtonBounds(Rectangle bounds)
+        {
+            ButtonBounds = bounds;
         }
 
         public void UpdateValue(string name, double newValue)
@@ -130,6 +137,36 @@ namespace JusungLevel_V2.Classes
 
                 graphics.DrawString(Points[name].Value.ToString("0.00"), font, brush, ValueRects[name], format);
             }
+        }
+    }
+    public static class SharedZeroCalibration
+    {
+        private static double _p1Offset;
+        private static double _p2Offset;
+        private static double _p3Offset;
+        private static double _p4Offset;
+
+        public static void ApplyTo(ZeroCalibrationModule calibration)
+        {
+            if (calibration == null)
+            {
+                return;
+            }
+
+            calibration.SetOffsets(_p1Offset, _p2Offset, _p3Offset, _p4Offset);
+        }
+
+        public static void UpdateFrom(ZeroCalibrationModule calibration)
+        {
+            if (calibration == null)
+            {
+                return;
+            }
+
+            _p1Offset = calibration.P1Offset;
+            _p2Offset = calibration.P2Offset;
+            _p3Offset = calibration.P3Offset;
+            _p4Offset = calibration.P4Offset;
         }
     }
 }

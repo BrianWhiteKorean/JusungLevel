@@ -1,7 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Drawing;
 
-namespace JusungLevel_V2.Classes
+namespace JusungLevel_V2.Classes.Recording
 {
     public class TiltView
     {

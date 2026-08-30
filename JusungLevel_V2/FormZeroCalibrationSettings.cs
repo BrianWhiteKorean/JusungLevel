@@ -3,6 +3,7 @@ using System.Drawing;
 using System.Globalization;
 using System.Windows.Forms;
 using JusungLevel_V2.Classes;
+using JusungLevel_V2.Classes.Recording;
 
 namespace JusungLevel_V2
 {

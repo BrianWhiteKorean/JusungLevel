@@ -3,6 +3,9 @@ using System.Drawing;
 using System.IO.Ports;
 using System.Windows.Forms;
 using JusungLevel_V2.Classes;
+using JusungLevel_V2.Classes.Flatness;
+using JusungLevel_V2.Classes.Recording;
+using FlatnessMeasurement = JusungLevel_V2.Classes.Flatness.Measurement;
 
 namespace JusungLevel_V2
 {
@@ -10,8 +13,15 @@ namespace JusungLevel_V2
     {
         private readonly DisplayRect _displayRect = new DisplayRect();
         private readonly Timer _clockTimer;
+        private readonly Timer _pressedButtonTimer;
         private readonly SerialPort _serialPort = new SerialPort();
         private const float SystemTimeFontSize = 12F;
+        private readonly ZeroCalibrationModule zeroCalibration;
+        private readonly SensorQuantityPanel sensorQuantityPanel;
+        private readonly FlatnessMeasurement measurement;
+        private readonly MeasurementResult measurementResult;
+        private readonly SensorInputValues sensorInputValues;
+        private readonly HorizontalFlatnessGraph horizontalFlatnessGraph;
         private readonly Rectangle _levelingMenuBounds = new Rectangle(10, 50, 100, 100);
         private readonly Rectangle _flatnessMenuBounds = new Rectangle(10, 160, 100, 100);
         private readonly Rectangle _historyMenuBounds = new Rectangle(10, 270, 100, 100);
@@ -26,6 +36,8 @@ namespace JusungLevel_V2
         private int _baudRate = 9600;
         private bool _isSimulationMode;
         private bool _isClosing;
+        private bool _isKorean = true;
+        private PressedButtonKind _pressedButton = PressedButtonKind.None;
 
         public event EventHandler LevelingRequested;
         public event EventHandler FlatnessRequested;
@@ -38,9 +50,20 @@ namespace JusungLevel_V2
         public UcFlatness()
         {
             InitializeComponent();
+            zeroCalibration = new ZeroCalibrationModule(120, 50, 386, 165);
+            zeroCalibration.SetButtonBounds(RectHelper.FromLTRB(130, 94, 376, 135));
+            SharedZeroCalibration.ApplyTo(zeroCalibration);
+            sensorQuantityPanel = new SensorQuantityPanel(120, 176);
+            measurement = new FlatnessMeasurement(395, 50, 635, 235);
+            measurementResult = new MeasurementResult(645, 50, 1909, 235);
+            horizontalFlatnessGraph = new HorizontalFlatnessGraph(395, 246, 1530, 553);
+            sensorInputValues = new SensorInputValues(120, 565, 780, 820);
+
             SetMainImage(Properties.Resources._02_flatness_kr_1);
             pictureBox1.Paint += pictureBox1_Paint;
+            pictureBox1.MouseDown += pictureBox1_MouseDown;
             pictureBox1.MouseClick += pictureBox1_MouseClick;
+            pictureBox1.MouseLeave += pictureBox1_MouseLeave;
             pictureBox1.MouseMove += pictureBox1_MouseMove;
             Disposed += UcFlatness_Disposed;
 
@@ -48,6 +71,10 @@ namespace JusungLevel_V2
             _clockTimer.Interval = 1000;
             _clockTimer.Tick += clockTimer_Tick;
             _clockTimer.Start();
+
+            _pressedButtonTimer = new Timer();
+            _pressedButtonTimer.Interval = 120;
+            _pressedButtonTimer.Tick += pressedButtonTimer_Tick;
         }
 
         private void UcFlatness_Disposed(object sender, EventArgs e)
@@ -65,6 +92,8 @@ namespace JusungLevel_V2
             _isClosing = true;
             _clockTimer.Stop();
             _clockTimer.Dispose();
+            _pressedButtonTimer.Stop();
+            _pressedButtonTimer.Dispose();
             CloseSerialPort();
             _serialPort.Dispose();
         }
@@ -79,6 +108,32 @@ namespace JusungLevel_V2
         {
             DrawText(e.Graphics, _displayRect.SystemTime, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), Color.White, SystemTimeFontSize);
             DrawSerialStatus(e.Graphics);
+            sensorQuantityPanel.Draw(e.Graphics);
+            measurementResult.Draw(e.Graphics);
+            horizontalFlatnessGraph.Draw(e.Graphics);
+            sensorInputValues.Draw(e.Graphics);
+            measurement.Draw(e.Graphics, Font);
+            DrawPressedButtonOverlay(e.Graphics);
+        }
+
+        private void pictureBox1_MouseDown(object sender, MouseEventArgs e)
+        {
+            if (e.Button != MouseButtons.Left)
+            {
+                return;
+            }
+
+            PressedButtonKind pressedButton = GetPressedButton(e.Location);
+            if (pressedButton == PressedButtonKind.None)
+            {
+                return;
+            }
+
+            _pressedButton = pressedButton;
+            pictureBox1.Invalidate(GetPressedButtonDrawBounds(pressedButton));
+            pictureBox1.Update();
+            _pressedButtonTimer.Stop();
+            _pressedButtonTimer.Start();
         }
 
         private void pictureBox1_MouseClick(object sender, MouseEventArgs e)
@@ -95,15 +150,48 @@ namespace JusungLevel_V2
                 return;
             }
 
+            if (zeroCalibration.HandleClick(e.Location))
+            {
+                ShowZeroCalibrationSettings();
+                return;
+            }
+
+            if (measurement.HandleClick(e.Location))
+            {
+                pictureBox1.Invalidate(measurement.SpeedComboDropDownBounds);
+                pictureBox1.Invalidate(measurement.Bounds);
+                return;
+            }
+
+            if (horizontalFlatnessGraph.HandleClick(e.Location))
+            {
+                pictureBox1.Invalidate(horizontalFlatnessGraph.Bounds);
+                return;
+            }
+
             if (_koreanLanguageBounds.Contains(e.Location))
             {
+                _isKorean = true;
+                sensorQuantityPanel.SetKorean(_isKorean);
                 SetMainImage(Properties.Resources._02_flatness_kr_1);
                 return;
             }
 
             if (_englishLanguageBounds.Contains(e.Location))
             {
+                _isKorean = false;
+                sensorQuantityPanel.SetKorean(_isKorean);
                 SetMainImage(Properties.Resources._02_flatness_en_1);
+                return;
+            }
+
+            if (sensorQuantityPanel.HandleClick(e.Location))
+            {
+                horizontalFlatnessGraph.SetVisibleSensorCount(sensorQuantityPanel.SensorCount);
+                sensorInputValues.SetVisibleSensorCount(sensorQuantityPanel.SensorCount);
+                pictureBox1.Invalidate(horizontalFlatnessGraph.Bounds);
+                pictureBox1.Invalidate(sensorInputValues.Bounds);
+                pictureBox1.Invalidate(sensorQuantityPanel.Bounds);
                 return;
             }
 
@@ -122,11 +210,26 @@ namespace JusungLevel_V2
                 || _dataMenuBounds.Contains(e.Location)
                 || _alarmMenuBounds.Contains(e.Location)
                 || _systemMenuBounds.Contains(e.Location)
+                || zeroCalibration.ButtonBounds.Contains(e.Location)
+                || measurement.IsClickable(e.Location)
+                || horizontalFlatnessGraph.IsClickable(e.Location)
+                || sensorQuantityPanel.IsClickable(e.Location)
                 || _koreanLanguageBounds.Contains(e.Location)
                 || _englishLanguageBounds.Contains(e.Location)
                 || _serialSettingsBounds.Contains(e.Location);
 
             pictureBox1.Cursor = isClickable ? Cursors.Hand : Cursors.Default;
+        }
+
+        private void pictureBox1_MouseLeave(object sender, EventArgs e)
+        {
+            ClearPressedButton();
+        }
+
+        private void pressedButtonTimer_Tick(object sender, EventArgs e)
+        {
+            _pressedButtonTimer.Stop();
+            ClearPressedButton();
         }
 
         private void SetMainImage(Image image)
@@ -139,6 +242,37 @@ namespace JusungLevel_V2
             pictureBox1.Image = image;
             pictureBox1.Size = image.Size;
             Size = image.Size;
+        }
+
+        private void ShowZeroCalibrationSettings()
+        {
+            try
+            {
+                SharedZeroCalibration.ApplyTo(zeroCalibration);
+
+                using (var dialog = new FormZeroCalibrationSettings(
+                    SerialSensorFrame.Create(0.0, 0.0, 0.0, 0.0),
+                    false,
+                    zeroCalibration,
+                    null))
+                {
+                    if (dialog.ShowDialog(this) != DialogResult.OK)
+                    {
+                        return;
+                    }
+
+                    zeroCalibration.SetOffsets(
+                        dialog.P1Offset,
+                        dialog.P2Offset,
+                        dialog.P3Offset,
+                        dialog.P4Offset);
+                    SharedZeroCalibration.UpdateFrom(zeroCalibration);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "Zero Calibration 오류", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private void ShowSerialSettings()
@@ -316,6 +450,94 @@ namespace JusungLevel_V2
             }
         }
 
+        private PressedButtonKind GetPressedButton(Point location)
+        {
+            if (zeroCalibration.ButtonBounds.Contains(location))
+            {
+                return PressedButtonKind.ZeroCal;
+            }
+
+            if (measurement.StartButtonBounds.Contains(location))
+            {
+                return PressedButtonKind.Start;
+            }
+
+            if (measurement.StopButtonBounds.Contains(location))
+            {
+                return PressedButtonKind.Stop;
+            }
+
+            return PressedButtonKind.None;
+        }
+
+        private void DrawPressedButtonOverlay(Graphics graphics)
+        {
+            if (_pressedButton == PressedButtonKind.None)
+            {
+                return;
+            }
+
+            Image image = GetPressedButtonImage(_pressedButton);
+            if (image == null)
+            {
+                return;
+            }
+
+            graphics.DrawImage(image, GetPressedButtonDrawBounds(_pressedButton));
+        }
+
+        private Image GetPressedButtonImage(PressedButtonKind button)
+        {
+            switch (button)
+            {
+                case PressedButtonKind.ZeroCal:
+                    return Properties.Resources.ZeroCal_flatness_on;
+                case PressedButtonKind.Start:
+                    if (_isKorean)
+                    {
+                        return Properties.Resources.start_flatness_on_kr;
+                    }
+
+                    return Properties.Resources.start_flatness_on_en;
+                case PressedButtonKind.Stop:
+                    if (_isKorean)
+                    {
+                        return Properties.Resources.stop_flatness_on_kr;
+                    }
+
+                    return Properties.Resources.stop_flatness_on_en;
+                default:
+                    return null;
+            }
+        }
+
+        private Rectangle GetPressedButtonDrawBounds(PressedButtonKind button)
+        {
+            switch (button)
+            {
+                case PressedButtonKind.ZeroCal:
+                    return zeroCalibration.ButtonBounds;
+                case PressedButtonKind.Start:
+                    return measurement.StartButtonBounds;
+                case PressedButtonKind.Stop:
+                    return measurement.StopButtonBounds;
+                default:
+                    return Rectangle.Empty;
+            }
+        }
+
+        private void ClearPressedButton()
+        {
+            if (_pressedButton == PressedButtonKind.None)
+            {
+                return;
+            }
+
+            Rectangle bounds = GetPressedButtonDrawBounds(_pressedButton);
+            _pressedButton = PressedButtonKind.None;
+            pictureBox1.Invalidate(bounds);
+        }
+
         private void OnLevelingRequested()
         {
             EventHandler handler = LevelingRequested;
@@ -332,6 +554,14 @@ namespace JusungLevel_V2
             {
                 handler(this, EventArgs.Empty);
             }
+        }
+
+        private enum PressedButtonKind
+        {
+            None,
+            ZeroCal,
+            Start,
+            Stop
         }
     }
 }

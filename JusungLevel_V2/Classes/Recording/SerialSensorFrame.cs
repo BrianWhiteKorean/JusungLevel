@@ -4,7 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 
-namespace JusungLevel_V2.Classes
+namespace JusungLevel_V2.Classes.Recording
 {
     public class SerialSensorFrame
     {

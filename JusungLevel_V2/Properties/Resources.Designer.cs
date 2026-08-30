@@ -113,6 +113,76 @@ namespace JusungLevel_V2.Properties {
         /// <summary>
         ///   System.Drawing.Bitmap 형식의 지역화된 리소스를 찾습니다.
         /// </summary>
+        internal static System.Drawing.Bitmap checkbox_on_p1 {
+            get {
+                object obj = ResourceManager.GetObject("checkbox_on_p1", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   System.Drawing.Bitmap 형식의 지역화된 리소스를 찾습니다.
+        /// </summary>
+        internal static System.Drawing.Bitmap checkbox_on_p2 {
+            get {
+                object obj = ResourceManager.GetObject("checkbox_on_p2", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   System.Drawing.Bitmap 형식의 지역화된 리소스를 찾습니다.
+        /// </summary>
+        internal static System.Drawing.Bitmap checkbox_on_p3 {
+            get {
+                object obj = ResourceManager.GetObject("checkbox_on_p3", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   System.Drawing.Bitmap 형식의 지역화된 리소스를 찾습니다.
+        /// </summary>
+        internal static System.Drawing.Bitmap checkbox_on_p4 {
+            get {
+                object obj = ResourceManager.GetObject("checkbox_on_p4", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   System.Drawing.Bitmap 형식의 지역화된 리소스를 찾습니다.
+        /// </summary>
+        internal static System.Drawing.Bitmap checkbox_on_p5 {
+            get {
+                object obj = ResourceManager.GetObject("checkbox_on_p5", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   System.Drawing.Bitmap 형식의 지역화된 리소스를 찾습니다.
+        /// </summary>
+        internal static System.Drawing.Bitmap checkbox_on_p6 {
+            get {
+                object obj = ResourceManager.GetObject("checkbox_on_p6", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   System.Drawing.Bitmap 형식의 지역화된 리소스를 찾습니다.
+        /// </summary>
+        internal static System.Drawing.Bitmap checkbox_on_ShowSpecRange {
+            get {
+                object obj = ResourceManager.GetObject("checkbox_on_ShowSpecRange", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   System.Drawing.Bitmap 형식의 지역화된 리소스를 찾습니다.
+        /// </summary>
         internal static System.Drawing.Bitmap ClearHistory_on {
             get {
                 object obj = ResourceManager.GetObject("ClearHistory_on", resourceCulture);
@@ -146,6 +216,16 @@ namespace JusungLevel_V2.Properties {
         internal static System.Drawing.Bitmap Export_on {
             get {
                 object obj = ResourceManager.GetObject("Export_on", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   System.Drawing.Bitmap 형식의 지역화된 리소스를 찾습니다.
+        /// </summary>
+        internal static System.Drawing.Bitmap FlatMeasureCombo {
+            get {
+                object obj = ResourceManager.GetObject("FlatMeasureCombo", resourceCulture);
                 return ((System.Drawing.Bitmap)(obj));
             }
         }
@@ -373,9 +453,49 @@ namespace JusungLevel_V2.Properties {
         /// <summary>
         ///   System.Drawing.Bitmap 형식의 지역화된 리소스를 찾습니다.
         /// </summary>
+        internal static System.Drawing.Bitmap start_flatness_on_en {
+            get {
+                object obj = ResourceManager.GetObject("start_flatness_on_en", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   System.Drawing.Bitmap 형식의 지역화된 리소스를 찾습니다.
+        /// </summary>
+        internal static System.Drawing.Bitmap start_flatness_on_kr {
+            get {
+                object obj = ResourceManager.GetObject("start_flatness_on_kr", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   System.Drawing.Bitmap 형식의 지역화된 리소스를 찾습니다.
+        /// </summary>
         internal static System.Drawing.Bitmap start_recording_on_en {
             get {
                 object obj = ResourceManager.GetObject("start_recording_on_en", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   System.Drawing.Bitmap 형식의 지역화된 리소스를 찾습니다.
+        /// </summary>
+        internal static System.Drawing.Bitmap stop_flatness_on_en {
+            get {
+                object obj = ResourceManager.GetObject("stop_flatness_on_en", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   System.Drawing.Bitmap 형식의 지역화된 리소스를 찾습니다.
+        /// </summary>
+        internal static System.Drawing.Bitmap stop_flatness_on_kr {
+            get {
+                object obj = ResourceManager.GetObject("stop_flatness_on_kr", resourceCulture);
                 return ((System.Drawing.Bitmap)(obj));
             }
         }
@@ -406,6 +526,16 @@ namespace JusungLevel_V2.Properties {
         internal static System.Drawing.Bitmap Up_Enable {
             get {
                 object obj = ResourceManager.GetObject("Up_Enable", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   System.Drawing.Bitmap 형식의 지역화된 리소스를 찾습니다.
+        /// </summary>
+        internal static System.Drawing.Bitmap ZeroCal_flatness_on {
+            get {
+                object obj = ResourceManager.GetObject("ZeroCal_flatness_on", resourceCulture);
                 return ((System.Drawing.Bitmap)(obj));
             }
         }
