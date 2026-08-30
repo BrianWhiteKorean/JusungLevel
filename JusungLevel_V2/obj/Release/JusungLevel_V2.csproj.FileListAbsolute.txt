@@ -1,0 +1,11 @@
+J:\03.개발진행중\143.주성엔지니어링\개발\JusungLevel_V2\bin\Release\JusungLevel_V2.exe.config
+J:\03.개발진행중\143.주성엔지니어링\개발\JusungLevel_V2\bin\Release\JusungLevel_V2.exe
+J:\03.개발진행중\143.주성엔지니어링\개발\JusungLevel_V2\bin\Release\JusungLevel_V2.pdb
+J:\03.개발진행중\143.주성엔지니어링\개발\JusungLevel_V2\obj\Release\JusungLevel_V2.csproj.AssemblyReference.cache
+J:\03.개발진행중\143.주성엔지니어링\개발\JusungLevel_V2\obj\Release\JusungLevel_V2.FormMain.resources
+J:\03.개발진행중\143.주성엔지니어링\개발\JusungLevel_V2\obj\Release\JusungLevel_V2.Properties.Resources.resources
+J:\03.개발진행중\143.주성엔지니어링\개발\JusungLevel_V2\obj\Release\JusungLevel_V2.csproj.GenerateResource.cache
+J:\03.개발진행중\143.주성엔지니어링\개발\JusungLevel_V2\obj\Release\JusungLevel_V2.csproj.CoreCompileInputs.cache
+J:\03.개발진행중\143.주성엔지니어링\개발\JusungLevel_V2\obj\Release\JusungLevel_V2.exe
+J:\03.개발진행중\143.주성엔지니어링\개발\JusungLevel_V2\obj\Release\JusungLevel_V2.pdb
+J:\03.개발진행중\143.주성엔지니어링\개발\JusungLevel_V2\obj\Release\JusungLevel_V2.UserControls.UcRecording.resources

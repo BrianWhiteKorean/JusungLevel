@@ -1,0 +1,5 @@
+﻿IP : 211.45.163.175
+root 로 접속
+pwd : deepnoh0@
+
+DB 접속패스워드 : briansk!@

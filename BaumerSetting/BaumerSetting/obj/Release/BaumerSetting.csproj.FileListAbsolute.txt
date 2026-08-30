@@ -1,0 +1,14 @@
+J:\03.개발진행중\143.주성엔지니어링\개발\BaumerSetting\BaumerSetting\bin\Release\BaumerSetting.exe.config
+J:\03.개발진행중\143.주성엔지니어링\개발\BaumerSetting\BaumerSetting\bin\Release\BaumerSetting.exe
+J:\03.개발진행중\143.주성엔지니어링\개발\BaumerSetting\BaumerSetting\bin\Release\BaumerSetting.pdb
+J:\03.개발진행중\143.주성엔지니어링\개발\BaumerSetting\BaumerSetting\bin\Release\NModbus4.dll
+J:\03.개발진행중\143.주성엔지니어링\개발\BaumerSetting\BaumerSetting\bin\Release\NModbus4.xml
+J:\03.개발진행중\143.주성엔지니어링\개발\BaumerSetting\BaumerSetting\obj\Release\BaumerSetting.csproj.AssemblyReference.cache
+J:\03.개발진행중\143.주성엔지니어링\개발\BaumerSetting\BaumerSetting\obj\Release\BaumerSetting.Dialogs.DialogSetting.resources
+J:\03.개발진행중\143.주성엔지니어링\개발\BaumerSetting\BaumerSetting\obj\Release\BaumerSetting.FormMain.resources
+J:\03.개발진행중\143.주성엔지니어링\개발\BaumerSetting\BaumerSetting\obj\Release\BaumerSetting.Properties.Resources.resources
+J:\03.개발진행중\143.주성엔지니어링\개발\BaumerSetting\BaumerSetting\obj\Release\BaumerSetting.csproj.GenerateResource.cache
+J:\03.개발진행중\143.주성엔지니어링\개발\BaumerSetting\BaumerSetting\obj\Release\BaumerSetting.csproj.CoreCompileInputs.cache
+J:\03.개발진행중\143.주성엔지니어링\개발\BaumerSetting\BaumerSetting\obj\Release\BaumerSe.E4847D51.Up2Date
+J:\03.개발진행중\143.주성엔지니어링\개발\BaumerSetting\BaumerSetting\obj\Release\BaumerSetting.exe
+J:\03.개발진행중\143.주성엔지니어링\개발\BaumerSetting\BaumerSetting\obj\Release\BaumerSetting.pdb

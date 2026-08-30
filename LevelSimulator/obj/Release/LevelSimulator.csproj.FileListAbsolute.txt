@@ -1,0 +1,12 @@
+J:\03.개발진행중\143.주성엔지니어링\개발\LevelSimulator\bin\Release\LevelSimulator.exe.config
+J:\03.개발진행중\143.주성엔지니어링\개발\LevelSimulator\bin\Release\LevelSimulator.exe
+J:\03.개발진행중\143.주성엔지니어링\개발\LevelSimulator\bin\Release\LevelSimulator.pdb
+J:\03.개발진행중\143.주성엔지니어링\개발\LevelSimulator\obj\Release\LevelSimulator.csproj.AssemblyReference.cache
+J:\03.개발진행중\143.주성엔지니어링\개발\LevelSimulator\obj\Release\LevelSimulator.FormMain.resources
+J:\03.개발진행중\143.주성엔지니어링\개발\LevelSimulator\obj\Release\LevelSimulator.FormSerialSettings.resources
+J:\03.개발진행중\143.주성엔지니어링\개발\LevelSimulator\obj\Release\LevelSimulator.Properties.Resources.resources
+J:\03.개발진행중\143.주성엔지니어링\개발\LevelSimulator\obj\Release\LevelSimulator.UserControls.UcAdjustment.resources
+J:\03.개발진행중\143.주성엔지니어링\개발\LevelSimulator\obj\Release\LevelSimulator.csproj.GenerateResource.cache
+J:\03.개발진행중\143.주성엔지니어링\개발\LevelSimulator\obj\Release\LevelSimulator.csproj.CoreCompileInputs.cache
+J:\03.개발진행중\143.주성엔지니어링\개발\LevelSimulator\obj\Release\LevelSimulator.exe
+J:\03.개발진행중\143.주성엔지니어링\개발\LevelSimulator\obj\Release\LevelSimulator.pdb
