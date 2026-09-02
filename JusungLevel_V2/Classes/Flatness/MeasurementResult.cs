@@ -6,6 +6,7 @@ namespace JusungLevel_V2.Classes.Flatness
     public class MeasurementResult
     {
         public Rectangle Bounds { get; private set; }
+        public Rectangle ResetButtonBounds { get; private set; }
         public Dictionary<string, Rectangle> ValueRects { get; private set; }
         public double Average { get; private set; }
         public double MainDiskFlatness { get; private set; }
@@ -13,17 +14,13 @@ namespace JusungLevel_V2.Classes.Flatness
         public double HorizontalVerticalMax { get; private set; }
         public double HorizontalVerticalFlatness { get; private set; }
         public string Result { get; private set; }
+        public bool HasAverage { get; private set; }
 
         public MeasurementResult(int left, int top, int right, int bottom)
         {
             Bounds = RectHelper.FromLTRB(left, top, right, bottom);
-            Average = 5.02;
-            MainDiskFlatness = 14.92;
-            HorizontalVerticalMin = 4.92;
-            HorizontalVerticalMax = 5.13;
-            HorizontalVerticalFlatness = 0.21;
-            Result = "REJECT";
             ResetValueRects();
+            Clear();
         }
 
         public void ResetValueRects()
@@ -37,6 +34,8 @@ namespace JusungLevel_V2.Classes.Flatness
                 { "HorizontalVerticalFlatness", RectFromModule(875, 116, 1005, 166) },
                 { "Result", RectFromModule(1070, 111, 1240, 169) }
             };
+
+            ResetButtonBounds = RectFromModule(82, 8, 154, 29);
         }
 
         public void UpdateValues(double average, double mainDiskFlatness, double horizontalVerticalMin, double horizontalVerticalMax, double horizontalVerticalFlatness, string result)
@@ -47,6 +46,40 @@ namespace JusungLevel_V2.Classes.Flatness
             HorizontalVerticalMax = horizontalVerticalMax;
             HorizontalVerticalFlatness = horizontalVerticalFlatness;
             Result = result == "OK" ? "OK" : "REJECT";
+            HasAverage = true;
+        }
+
+        public void UpdateAverage(double average)
+        {
+            Average = average;
+            HasAverage = true;
+        }
+
+        public void Clear()
+        {
+            Average = 0.0;
+            MainDiskFlatness = 0.0;
+            HorizontalVerticalMin = 0.0;
+            HorizontalVerticalMax = 0.0;
+            HorizontalVerticalFlatness = 0.0;
+            Result = string.Empty;
+            HasAverage = false;
+        }
+
+        public bool HandleClick(Point location)
+        {
+            if (!ResetButtonBounds.Contains(location))
+            {
+                return false;
+            }
+
+            Clear();
+            return true;
+        }
+
+        public bool IsClickable(Point location)
+        {
+            return ResetButtonBounds.Contains(location);
         }
 
         public void Draw(Graphics graphics)
@@ -59,12 +92,17 @@ namespace JusungLevel_V2.Classes.Flatness
             using (Font valueFont = CreateFont(26F, FontStyle.Bold))
             using (Font resultFont = CreateFont(26F, FontStyle.Bold))
             {
+                if (!HasAverage)
+                {
+                    return;
+                }
+
                 DrawValue(graphics, "Average", Average, valueFont, valueBrush);
-                DrawValue(graphics, "MainDiskFlatness", MainDiskFlatness, valueFont, valueBrush);
-                DrawValue(graphics, "HorizontalVerticalMin", HorizontalVerticalMin, valueFont, valueBrush);
-                DrawValue(graphics, "HorizontalVerticalMax", HorizontalVerticalMax, valueFont, valueBrush);
-                DrawValue(graphics, "HorizontalVerticalFlatness", HorizontalVerticalFlatness, valueFont, valueBrush);
-                DrawText(graphics, ValueRects["Result"], Result, resultFont, Result == "OK" ? okBrush : rejectBrush, StringAlignment.Center);
+
+                if (!string.IsNullOrEmpty(Result))
+                {
+                    DrawText(graphics, ValueRects["Result"], Result, resultFont, Result == "OK" ? okBrush : rejectBrush, StringAlignment.Center);
+                }
             }
         }
 

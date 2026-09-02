@@ -138,7 +138,7 @@ namespace JusungLevel_V2.UserControls
             heightMap = new HeightMap(1409, Y(253), 1919, Y(501));
             adjustInstructions = new AdjustInstructions(120, Y(507), 1239, Y(829));
             historyLog = new HistoryLog(120, Y(837), 1239, Y(990));
-            systemStatus = new SystemStatus(1250, Y(724), 1590, Y(846));
+            systemStatus = new SystemStatus(1250, Y(724), 1590, Y(846), SystemStatusOwner.Recording);
             _simulationToggleBounds = RectHelper.FromLTRB(12, 6, 64, 40);
             _koreanLanguageBounds = RectHelper.FromLTRB(1304, 10, 1386, 40);
             _englishLanguageBounds = RectHelper.FromLTRB(1395, 10, 1478, 40);
@@ -1485,9 +1485,15 @@ namespace JusungLevel_V2.UserControls
 
         private void EnsureSerialPortOpen()
         {
+            if (SystemStatus.IsCommunicationOwnedByOther(SystemStatusOwner.Recording))
+            {
+                throw new InvalidOperationException("Flatness 화면에서 통신이 연결되어 있습니다.\r\n통신 연결을 종료한 후 다시 시도하세요.");
+            }
+
             if (GlobalSettings.SensorType == SensorType.Simulator)
             {
                 _isSimulationMode = true;
+                SystemStatus.AcquireCommunication(SystemStatusOwner.Recording);
                 return;
             }
 
@@ -1498,6 +1504,7 @@ namespace JusungLevel_V2.UserControls
 
             if (_serialPort.IsOpen)
             {
+                SystemStatus.AcquireCommunication(SystemStatusOwner.Recording);
                 return;
             }
 
@@ -1510,6 +1517,7 @@ namespace JusungLevel_V2.UserControls
             _serialPort.ReadTimeout = 500;
             _serialPort.WriteTimeout = 500;
             _serialPort.Open();
+            SystemStatus.AcquireCommunication(SystemStatusOwner.Recording);
         }
 
         private void UpdateSystemStatus()
@@ -1518,7 +1526,8 @@ namespace JusungLevel_V2.UserControls
                 && _lastSensorFrameReceivedAt != DateTime.MinValue
                 && (DateTime.Now - _lastSensorFrameReceivedAt).TotalMilliseconds <= 2000;
 
-            systemStatus.UpdateStatus(isCommunicating, isCommunicating);
+            bool isConnected = _serialPort.IsOpen || _isSimulationMode;
+            systemStatus.UpdateStatus(isCommunicating, isCommunicating, isConnected);
             pictureBox1.Invalidate(systemStatus.Bounds);
         }
 
@@ -1534,6 +1543,7 @@ namespace JusungLevel_V2.UserControls
 
                 _isSimulationMode = false;
                 _lastSensorFrameReceivedAt = DateTime.MinValue;
+                SystemStatus.ReleaseCommunication(SystemStatusOwner.Recording);
 
                 if (systemStatus != null && pictureBox1 != null && !pictureBox1.IsDisposed)
                 {

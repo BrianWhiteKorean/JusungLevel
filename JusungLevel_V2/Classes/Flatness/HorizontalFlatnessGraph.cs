@@ -28,6 +28,7 @@ namespace JusungLevel_V2.Classes.Flatness
         public Rectangle Bounds { get; private set; }
         public Rectangle PlotBounds { get; private set; }
         public Rectangle ShowSpecRangeCheckBoxBounds { get; private set; }
+        public Rectangle AutoScaleButtonBounds { get; private set; }
         public bool ShowSpecRange { get; private set; }
         public bool AutoScale { get; set; }
         public int VisibleSensorCount { get; private set; }
@@ -38,7 +39,7 @@ namespace JusungLevel_V2.Classes.Flatness
             Bounds = RectHelper.FromLTRB(left, top, right, bottom);
             TimeRangeSeconds = DefaultTimeRangeSeconds;
             ShowSpecRange = true;
-            AutoScale = true;
+            AutoScale = false;
             VisibleSensorCount = 4;
             ResetLayout();
             LoadDefaultSamples();
@@ -55,6 +56,7 @@ namespace JusungLevel_V2.Classes.Flatness
             _channelCheckBoxBounds[4] = RectFromModule(560, 9, 576, 25);
             _channelCheckBoxBounds[5] = RectFromModule(616, 9, 632, 25);
             ShowSpecRangeCheckBoxBounds = RectFromModule(690, 9, 706, 25);
+            AutoScaleButtonBounds = RectFromModule(1023, 2, 1124, 32);
         }
 
         public void SetVisibleSensorCount(int sensorCount)
@@ -95,12 +97,19 @@ namespace JusungLevel_V2.Classes.Flatness
                 return true;
             }
 
+            if (AutoScaleButtonBounds.Contains(location))
+            {
+                AutoScale = !AutoScale;
+                return true;
+            }
+
             return false;
         }
 
         public bool IsClickable(Point location)
         {
-            if (ShowSpecRangeCheckBoxBounds.Contains(location))
+            if (ShowSpecRangeCheckBoxBounds.Contains(location)
+                || AutoScaleButtonBounds.Contains(location))
             {
                 return true;
             }
@@ -141,6 +150,7 @@ namespace JusungLevel_V2.Classes.Flatness
             DrawSpecRange(graphics, minY, maxY);
             DrawSeries(graphics, now, minY, maxY);
             DrawSelectedCheckBoxes(graphics);
+            DrawAutoScaleButton(graphics);
         }
 
         private void LoadDefaultSamples()
@@ -156,7 +166,7 @@ namespace JusungLevel_V2.Classes.Flatness
                     0.22 * Math.Sin((t * Math.PI * 6.0) - 1.0),
                     0.17 * Math.Cos((t * Math.PI * 4.0) + 0.2),
                     0.20 * Math.Sin((t * Math.PI * 5.0) + 1.6),
-                    0.18 * Math.Cos((t * Math.PI * 3.0) - 0.7),
+                    0.95 + (0.25 * Math.Cos((t * Math.PI * 3.0) - 0.7)),
                     0.12 * Math.Sin((t * Math.PI * 4.4) + 2.0),
                     0.10 * Math.Cos((t * Math.PI * 5.2) + 0.8));
             }
@@ -286,39 +296,46 @@ namespace JusungLevel_V2.Classes.Flatness
 
         private void DrawSeries(Graphics graphics, DateTime now, double minY, double maxY)
         {
-            for (int channel = 0; channel < VisibleSensorCount; channel++)
+            using (Region previousClip = graphics.Clip.Clone())
             {
-                if (!_channelVisible[channel])
-                {
-                    continue;
-                }
+                graphics.SetClip(PlotBounds);
 
-                using (Pen pen = new Pen(_channelColors[channel], 1.2F))
+                for (int channel = 0; channel < VisibleSensorCount; channel++)
                 {
-                    pen.DashStyle = DashStyle.Dot;
-                    Point? previous = null;
-
-                    foreach (GraphSample sample in _samples)
+                    if (!_channelVisible[channel])
                     {
-                        double ageSeconds = (now - sample.MeasuredAt).TotalSeconds;
-                        if (ageSeconds < 0 || ageSeconds > TimeRangeSeconds || double.IsNaN(sample.Values[channel]))
+                        continue;
+                    }
+
+                    using (Pen pen = new Pen(_channelColors[channel], 1.2F))
+                    {
+                        pen.DashStyle = DashStyle.Dot;
+                        Point? previous = null;
+
+                        foreach (GraphSample sample in _samples)
                         {
-                            previous = null;
-                            continue;
+                            double ageSeconds = (now - sample.MeasuredAt).TotalSeconds;
+                            if (ageSeconds < 0 || ageSeconds > TimeRangeSeconds || double.IsNaN(sample.Values[channel]))
+                            {
+                                previous = null;
+                                continue;
+                            }
+
+                            int x = PlotBounds.Right - (int)((ageSeconds / TimeRangeSeconds) * PlotBounds.Width);
+                            int y = GetY(sample.Values[channel], minY, maxY);
+                            Point current = new Point(x, y);
+
+                            if (previous.HasValue)
+                            {
+                                graphics.DrawLine(pen, previous.Value, current);
+                            }
+
+                            previous = current;
                         }
-
-                        int x = PlotBounds.Right - (int)((ageSeconds / TimeRangeSeconds) * PlotBounds.Width);
-                        int y = GetY(sample.Values[channel], minY, maxY);
-                        Point current = new Point(x, y);
-
-                        if (previous.HasValue)
-                        {
-                            graphics.DrawLine(pen, previous.Value, current);
-                        }
-
-                        previous = current;
                     }
                 }
+
+                graphics.Clip = previousClip;
             }
         }
 
@@ -335,6 +352,14 @@ namespace JusungLevel_V2.Classes.Flatness
             if (ShowSpecRange)
             {
                 graphics.DrawImage(Resources.checkbox_on_ShowSpecRange, ShowSpecRangeCheckBoxBounds);
+            }
+        }
+
+        private void DrawAutoScaleButton(Graphics graphics)
+        {
+            if (AutoScale)
+            {
+                graphics.DrawImage(Resources.AutoScale_on, AutoScaleButtonBounds);
             }
         }
 

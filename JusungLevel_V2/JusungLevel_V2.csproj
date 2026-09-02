@@ -54,7 +54,9 @@
     <Compile Include="Classes\Recording\BaumerModbusRtuPoller.cs" />
     <Compile Include="Classes\ClassDefines.cs" />
     <Compile Include="Classes\DisplayRect.cs" />
+    <Compile Include="Classes\Flatness\AnalysisValues.cs" />
     <Compile Include="Classes\Flatness\HorizontalFlatnessGraph.cs" />
+    <Compile Include="Classes\Flatness\HistoryLog.cs" />
     <Compile Include="Classes\Flatness\Measurement.cs" />
     <Compile Include="Classes\Flatness\MeasurementResult.cs" />
     <Compile Include="Classes\Flatness\SensorInputValues.cs" />
@@ -67,7 +69,7 @@
     <Compile Include="Classes\RectHelper.cs" />
     <Compile Include="Classes\Recording\SerialSensorFrame.cs" />
     <Compile Include="Classes\Recording\SensorReadings.cs" />
-    <Compile Include="Classes\Recording\SystemStatus.cs" />
+    <Compile Include="Classes\SystemStatus.cs" />
     <Compile Include="Classes\Recording\TargetReference.cs" />
     <Compile Include="Classes\Recording\TiltView.cs" />
     <Compile Include="Classes\ZeroCalibration.cs" />
@@ -180,6 +182,9 @@
     <None Include="Resources\btn\checkbox_on_p5.png" />
     <None Include="Resources\btn\checkbox_on_p6.png" />
     <None Include="Resources\btn\checkbox_on_ShowSpecRange.png" />
+    <None Include="Resources\btn\AutoScale_on.png" />
+    <None Include="Resources\btn\SaveData_on.png" />
+    <None Include="Resources\btn\Reset_on_Flatness.png" />
     <Content Include="서버접속정보.txt" />
     <None Include="Image_01_EN.png" />
     <None Include="Image_01_KR.png" />

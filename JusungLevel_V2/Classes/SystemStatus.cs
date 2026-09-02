@@ -1,19 +1,35 @@
 ﻿using System.Collections.Generic;
 using System.Drawing;
 
-namespace JusungLevel_V2.Classes.Recording
+namespace JusungLevel_V2.Classes
 {
+    public enum SystemStatusOwner
+    {
+        Recording,
+        Flatness
+    }
+
     public class SystemStatus
     {
+        private static readonly object CommunicationOwnerLock = new object();
+        private static SystemStatusOwner? _communicationOwner;
+
         public Rectangle Bounds { get; set; }
         public Dictionary<string, Rectangle> ValueRects { get; private set; }
+        public SystemStatusOwner Owner { get; private set; }
         public bool SensorOk { get; private set; }
         public bool ControllerOk { get; private set; }
         public bool CommunicationOk { get; private set; }
 
         public SystemStatus(int left, int top, int right, int bottom)
+            : this(left, top, right, bottom, SystemStatusOwner.Recording)
+        {
+        }
+
+        public SystemStatus(int left, int top, int right, int bottom, SystemStatusOwner owner)
         {
             Bounds = RectHelper.FromLTRB(left, top, right, bottom);
+            Owner = owner;
             SensorOk = false;
             ControllerOk = true;
             CommunicationOk = false;
@@ -45,13 +61,65 @@ namespace JusungLevel_V2.Classes.Recording
 
         public void UpdateStatus(bool sensorOk, bool communicationOk)
         {
+            UpdateStatus(sensorOk, communicationOk, communicationOk);
+        }
+
+        public void UpdateStatus(bool sensorOk, bool communicationOk, bool communicationConnected)
+        {
             SensorOk = sensorOk;
             CommunicationOk = communicationOk;
+
+            if (communicationConnected)
+            {
+                AcquireCommunication(Owner);
+            }
+            else
+            {
+                ReleaseCommunication(Owner);
+            }
         }
 
         public void UpdateControllerStatus(bool controllerOk)
         {
             ControllerOk = controllerOk;
+        }
+
+        public static bool IsCommunicationOwnedByOther(SystemStatusOwner owner)
+        {
+            lock (CommunicationOwnerLock)
+            {
+                return _communicationOwner.HasValue && _communicationOwner.Value != owner;
+            }
+        }
+
+        public static bool TryAcquireCommunication(SystemStatusOwner owner)
+        {
+            lock (CommunicationOwnerLock)
+            {
+                if (_communicationOwner.HasValue && _communicationOwner.Value != owner)
+                {
+                    return false;
+                }
+
+                _communicationOwner = owner;
+                return true;
+            }
+        }
+
+        public static void AcquireCommunication(SystemStatusOwner owner)
+        {
+            TryAcquireCommunication(owner);
+        }
+
+        public static void ReleaseCommunication(SystemStatusOwner owner)
+        {
+            lock (CommunicationOwnerLock)
+            {
+                if (_communicationOwner.HasValue && _communicationOwner.Value == owner)
+                {
+                    _communicationOwner = null;
+                }
+            }
         }
 
         public void Draw(Graphics graphics, Font baseFont)

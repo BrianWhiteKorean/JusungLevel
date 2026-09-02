@@ -5,6 +5,7 @@ using System.Windows.Forms;
 using JusungLevel_V2.Classes;
 using JusungLevel_V2.Classes.Flatness;
 using JusungLevel_V2.Classes.Recording;
+using FlatnessHistoryLog = JusungLevel_V2.Classes.Flatness.HistoryLog;
 using FlatnessMeasurement = JusungLevel_V2.Classes.Flatness.Measurement;
 
 namespace JusungLevel_V2
@@ -14,6 +15,7 @@ namespace JusungLevel_V2
         private readonly DisplayRect _displayRect = new DisplayRect();
         private readonly Timer _clockTimer;
         private readonly Timer _pressedButtonTimer;
+        private readonly Timer _measurementResultTimer;
         private readonly SerialPort _serialPort = new SerialPort();
         private const float SystemTimeFontSize = 12F;
         private readonly ZeroCalibrationModule zeroCalibration;
@@ -22,6 +24,9 @@ namespace JusungLevel_V2
         private readonly MeasurementResult measurementResult;
         private readonly SensorInputValues sensorInputValues;
         private readonly HorizontalFlatnessGraph horizontalFlatnessGraph;
+        private readonly AnalysisValues analysisValues;
+        private readonly SystemStatus systemStatus;
+        private readonly FlatnessHistoryLog historyLog;
         private readonly Rectangle _levelingMenuBounds = new Rectangle(10, 50, 100, 100);
         private readonly Rectangle _flatnessMenuBounds = new Rectangle(10, 160, 100, 100);
         private readonly Rectangle _historyMenuBounds = new Rectangle(10, 270, 100, 100);
@@ -32,6 +37,13 @@ namespace JusungLevel_V2
         private readonly Rectangle _englishLanguageBounds = RectHelper.FromLTRB(1395, 10, 1478, 40);
         private readonly Rectangle _serialSettingsBounds = RectHelper.FromLTRB(1486, 10, 1596, 40);
         private readonly Rectangle _serialStatusBounds = RectHelper.FromLTRB(1606, 10, 1910, 40);
+        private readonly Rectangle _saveDataBounds = RectHelper.FromLTRB(1550, 837, 1900, 877);
+        private readonly Rectangle _projectNoMetadataBounds = RectHelper.FromLTRB(1628, 888, 1900, 915);
+        private readonly Rectangle _inspectorMetadataBounds = RectHelper.FromLTRB(1628, 919, 1900, 945);
+        private readonly Rectangle _tempMetadataBounds = RectHelper.FromLTRB(1628, 950, 1900, 976);
+        private TextBox _projectNoTextBox;
+        private TextBox _inspectorTextBox;
+        private TextBox _tempTextBox;
         private string _portName = "COM1";
         private int _baudRate = 9600;
         private bool _isSimulationMode;
@@ -57,7 +69,10 @@ namespace JusungLevel_V2
             measurement = new FlatnessMeasurement(395, 50, 635, 235);
             measurementResult = new MeasurementResult(645, 50, 1909, 235);
             horizontalFlatnessGraph = new HorizontalFlatnessGraph(395, 246, 1530, 553);
+            analysisValues = new AnalysisValues(1540, 246, 1909, 516);
             sensorInputValues = new SensorInputValues(120, 565, 780, 820);
+            systemStatus = new SystemStatus(1540, 668, 1909, 775, SystemStatusOwner.Flatness);
+            historyLog = new FlatnessHistoryLog(120, 829, 1540, 990);
 
             SetMainImage(Properties.Resources._02_flatness_kr_1);
             pictureBox1.Paint += pictureBox1_Paint;
@@ -66,6 +81,7 @@ namespace JusungLevel_V2
             pictureBox1.MouseLeave += pictureBox1_MouseLeave;
             pictureBox1.MouseMove += pictureBox1_MouseMove;
             Disposed += UcFlatness_Disposed;
+            ConfigureDataStorageEditors();
 
             _clockTimer = new Timer();
             _clockTimer.Interval = 1000;
@@ -75,6 +91,10 @@ namespace JusungLevel_V2
             _pressedButtonTimer = new Timer();
             _pressedButtonTimer.Interval = 120;
             _pressedButtonTimer.Tick += pressedButtonTimer_Tick;
+
+            _measurementResultTimer = new Timer();
+            _measurementResultTimer.Interval = 1000;
+            _measurementResultTimer.Tick += measurementResultTimer_Tick;
         }
 
         private void UcFlatness_Disposed(object sender, EventArgs e)
@@ -94,6 +114,8 @@ namespace JusungLevel_V2
             _clockTimer.Dispose();
             _pressedButtonTimer.Stop();
             _pressedButtonTimer.Dispose();
+            _measurementResultTimer.Stop();
+            _measurementResultTimer.Dispose();
             CloseSerialPort();
             _serialPort.Dispose();
         }
@@ -111,8 +133,12 @@ namespace JusungLevel_V2
             sensorQuantityPanel.Draw(e.Graphics);
             measurementResult.Draw(e.Graphics);
             horizontalFlatnessGraph.Draw(e.Graphics);
+            analysisValues.Draw(e.Graphics);
             sensorInputValues.Draw(e.Graphics);
+            systemStatus.Draw(e.Graphics, Font);
+            historyLog.Draw(e.Graphics);
             measurement.Draw(e.Graphics, Font);
+            DrawDataStorageMetadata(e.Graphics);
             DrawPressedButtonOverlay(e.Graphics);
         }
 
@@ -138,28 +164,63 @@ namespace JusungLevel_V2
 
         private void pictureBox1_MouseClick(object sender, MouseEventArgs e)
         {
+            if (_saveDataBounds.Contains(e.Location))
+            {
+                EndDataStorageEditing();
+                SaveCurrentScreenAsPdf();
+                return;
+            }
+
+            if (_projectNoMetadataBounds.Contains(e.Location))
+            {
+                BeginDataStorageEditing(_projectNoTextBox);
+                return;
+            }
+
+            if (_inspectorMetadataBounds.Contains(e.Location))
+            {
+                BeginDataStorageEditing(_inspectorTextBox);
+                return;
+            }
+
+            if (_tempMetadataBounds.Contains(e.Location))
+            {
+                BeginDataStorageEditing(_tempTextBox);
+                return;
+            }
+
             if (_levelingMenuBounds.Contains(e.Location))
             {
+                EndDataStorageEditing();
                 OnLevelingRequested();
                 return;
             }
 
             if (_flatnessMenuBounds.Contains(e.Location))
             {
+                EndDataStorageEditing();
                 OnFlatnessRequested();
                 return;
             }
 
             if (zeroCalibration.HandleClick(e.Location))
             {
+                EndDataStorageEditing();
                 ShowZeroCalibrationSettings();
                 return;
             }
 
             if (measurement.HandleClick(e.Location))
             {
+                ApplyMeasurementAction();
                 pictureBox1.Invalidate(measurement.SpeedComboDropDownBounds);
                 pictureBox1.Invalidate(measurement.Bounds);
+                return;
+            }
+
+            if (measurementResult.HandleClick(e.Location))
+            {
+                pictureBox1.Invalidate(measurementResult.Bounds);
                 return;
             }
 
@@ -169,8 +230,16 @@ namespace JusungLevel_V2
                 return;
             }
 
+            if (historyLog.HandleClick(e.Location, this))
+            {
+                EndDataStorageEditing();
+                pictureBox1.Invalidate(historyLog.Bounds);
+                return;
+            }
+
             if (_koreanLanguageBounds.Contains(e.Location))
             {
+                EndDataStorageEditing();
                 _isKorean = true;
                 sensorQuantityPanel.SetKorean(_isKorean);
                 SetMainImage(Properties.Resources._02_flatness_kr_1);
@@ -179,6 +248,7 @@ namespace JusungLevel_V2
 
             if (_englishLanguageBounds.Contains(e.Location))
             {
+                EndDataStorageEditing();
                 _isKorean = false;
                 sensorQuantityPanel.SetKorean(_isKorean);
                 SetMainImage(Properties.Resources._02_flatness_en_1);
@@ -197,6 +267,7 @@ namespace JusungLevel_V2
 
             if (_serialSettingsBounds.Contains(e.Location))
             {
+                EndDataStorageEditing();
                 ShowSerialSettings();
                 pictureBox1.Invalidate(_serialStatusBounds);
             }
@@ -210,9 +281,15 @@ namespace JusungLevel_V2
                 || _dataMenuBounds.Contains(e.Location)
                 || _alarmMenuBounds.Contains(e.Location)
                 || _systemMenuBounds.Contains(e.Location)
+                || _saveDataBounds.Contains(e.Location)
+                || _projectNoMetadataBounds.Contains(e.Location)
+                || _inspectorMetadataBounds.Contains(e.Location)
+                || _tempMetadataBounds.Contains(e.Location)
                 || zeroCalibration.ButtonBounds.Contains(e.Location)
                 || measurement.IsClickable(e.Location)
+                || measurementResult.IsClickable(e.Location)
                 || horizontalFlatnessGraph.IsClickable(e.Location)
+                || historyLog.IsClickable(e.Location)
                 || sensorQuantityPanel.IsClickable(e.Location)
                 || _koreanLanguageBounds.Contains(e.Location)
                 || _englishLanguageBounds.Contains(e.Location)
@@ -232,6 +309,157 @@ namespace JusungLevel_V2
             ClearPressedButton();
         }
 
+        private void measurementResultTimer_Tick(object sender, EventArgs e)
+        {
+            UpdateMeasurementAverage();
+        }
+
+        private void ApplyMeasurementAction()
+        {
+            switch (measurement.LastAction)
+            {
+                case FlatnessMeasurementAction.Start:
+                    UpdateMeasurementAverage();
+                    _measurementResultTimer.Start();
+                    break;
+                case FlatnessMeasurementAction.Stop:
+                    _measurementResultTimer.Stop();
+                    break;
+            }
+        }
+
+        private void UpdateMeasurementAverage()
+        {
+            if (!measurement.IsMeasuring)
+            {
+                return;
+            }
+
+            int sensorCount = sensorInputValues.VisibleSensorCount;
+            if (sensorCount <= 0)
+            {
+                return;
+            }
+
+            double total = 0.0;
+            int validCount = 0;
+
+            for (int i = 0; i < sensorCount && i < sensorInputValues.Values.Length; i++)
+            {
+                double value = sensorInputValues.Values[i];
+                if (double.IsNaN(value))
+                {
+                    continue;
+                }
+
+                total += value;
+                validCount++;
+            }
+
+            if (validCount <= 0)
+            {
+                return;
+            }
+
+            measurementResult.UpdateAverage(total / validCount);
+            pictureBox1.Invalidate(measurementResult.Bounds);
+        }
+
+        private void ConfigureDataStorageEditors()
+        {
+            _projectNoTextBox = CreateDataStorageTextBox(_projectNoMetadataBounds);
+            _inspectorTextBox = CreateDataStorageTextBox(_inspectorMetadataBounds);
+            _tempTextBox = CreateDataStorageTextBox(_tempMetadataBounds);
+
+            _projectNoTextBox.Leave += dataStorageTextBox_Leave;
+            _inspectorTextBox.Leave += dataStorageTextBox_Leave;
+            _tempTextBox.Leave += dataStorageTextBox_Leave;
+            _projectNoTextBox.KeyDown += dataStorageTextBox_KeyDown;
+            _inspectorTextBox.KeyDown += dataStorageTextBox_KeyDown;
+            _tempTextBox.KeyDown += dataStorageTextBox_KeyDown;
+
+            pictureBox1.Controls.Add(_projectNoTextBox);
+            pictureBox1.Controls.Add(_inspectorTextBox);
+            pictureBox1.Controls.Add(_tempTextBox);
+        }
+
+        private TextBox CreateDataStorageTextBox(Rectangle bounds)
+        {
+            return new TextBox
+            {
+                BorderStyle = BorderStyle.None,
+                BackColor = Color.FromArgb(17, 24, 40),
+                ForeColor = Color.White,
+                Font = new Font(Font.FontFamily, 9F, FontStyle.Bold),
+                Location = new Point(bounds.Left + 2, bounds.Top + 4),
+                Size = new Size(bounds.Width - 4, 18),
+                Multiline = false,
+                Visible = false
+            };
+        }
+
+        private void BeginDataStorageEditing(TextBox textBox)
+        {
+            if (_projectNoTextBox != textBox)
+            {
+                _projectNoTextBox.Visible = false;
+            }
+
+            if (_inspectorTextBox != textBox)
+            {
+                _inspectorTextBox.Visible = false;
+            }
+
+            if (_tempTextBox != textBox)
+            {
+                _tempTextBox.Visible = false;
+            }
+
+            textBox.Visible = true;
+            textBox.BringToFront();
+            textBox.Focus();
+            textBox.SelectionStart = textBox.Text.Length;
+            textBox.SelectionLength = 0;
+            InvalidateDataStorageMetadata();
+        }
+
+        private void EndDataStorageEditing()
+        {
+            bool shouldInvalidate = _projectNoTextBox.Visible || _inspectorTextBox.Visible || _tempTextBox.Visible;
+
+            _projectNoTextBox.Visible = false;
+            _inspectorTextBox.Visible = false;
+            _tempTextBox.Visible = false;
+
+            if (shouldInvalidate)
+            {
+                InvalidateDataStorageMetadata();
+            }
+        }
+
+        private void dataStorageTextBox_Leave(object sender, EventArgs e)
+        {
+            EndDataStorageEditing();
+        }
+
+        private void dataStorageTextBox_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Enter || e.KeyCode == Keys.Escape)
+            {
+                EndDataStorageEditing();
+                pictureBox1.Focus();
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+            }
+        }
+
+        private void InvalidateDataStorageMetadata()
+        {
+            pictureBox1.Invalidate(_projectNoMetadataBounds);
+            pictureBox1.Invalidate(_inspectorMetadataBounds);
+            pictureBox1.Invalidate(_tempMetadataBounds);
+        }
+
         private void SetMainImage(Image image)
         {
             if (pictureBox1.Image == image)
@@ -242,6 +470,82 @@ namespace JusungLevel_V2
             pictureBox1.Image = image;
             pictureBox1.Size = image.Size;
             Size = image.Size;
+        }
+
+        private void DrawDataStorageMetadata(Graphics graphics)
+        {
+            using (Font font = new Font(Font.FontFamily, 9F, FontStyle.Bold))
+            {
+                if (!_projectNoTextBox.Visible)
+                {
+                    DrawMetadataText(graphics, _projectNoTextBox.Text, font, _projectNoMetadataBounds);
+                }
+
+                if (!_inspectorTextBox.Visible)
+                {
+                    DrawMetadataText(graphics, _inspectorTextBox.Text, font, _inspectorMetadataBounds);
+                }
+
+                if (!_tempTextBox.Visible)
+                {
+                    DrawMetadataText(graphics, _tempTextBox.Text, font, _tempMetadataBounds);
+                }
+            }
+        }
+
+        private void DrawMetadataText(Graphics graphics, string text, Font font, Rectangle rect)
+        {
+            if (string.IsNullOrEmpty(text))
+            {
+                return;
+            }
+
+            using (Brush brush = new SolidBrush(Color.White))
+            using (StringFormat format = new StringFormat())
+            {
+                format.Alignment = StringAlignment.Near;
+                format.LineAlignment = StringAlignment.Center;
+                format.Trimming = StringTrimming.EllipsisCharacter;
+                format.FormatFlags = StringFormatFlags.NoWrap;
+
+                graphics.DrawString(text, font, brush, rect, format);
+            }
+        }
+
+        private void SaveCurrentScreenAsPdf()
+        {
+            string fileName;
+
+            using (SaveFileDialog dialog = new SaveFileDialog())
+            {
+                dialog.Title = "Save Flatness Data";
+                dialog.Filter = "PDF Files (*.pdf)|*.pdf|All Files (*.*)|*.*";
+                dialog.FileName = "FlatnessData_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".pdf";
+                dialog.DefaultExt = "pdf";
+                dialog.AddExtension = true;
+
+                if (dialog.ShowDialog(this) != DialogResult.OK)
+                {
+                    return;
+                }
+
+                fileName = dialog.FileName;
+            }
+
+            try
+            {
+                using (Bitmap screenshot = new Bitmap(ClientSize.Width, ClientSize.Height))
+                {
+                    DrawToBitmap(screenshot, new Rectangle(Point.Empty, ClientSize));
+                    PdfImageWriter.SaveBitmapAsPdf(screenshot, fileName);
+                }
+
+                MessageBox.Show(this, "PDF 저장이 완료되었습니다.", "Save Flatness Data", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "PDF 저장 중 오류가 발생했습니다." + Environment.NewLine + ex.Message, "Save Flatness Data", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private void ShowZeroCalibrationSettings()
@@ -290,6 +594,7 @@ namespace JusungLevel_V2
                 {
                     CloseSerialPort();
                     pictureBox1.Invalidate(_serialStatusBounds);
+                    pictureBox1.Invalidate(systemStatus.Bounds);
                     return;
                 }
 
@@ -302,6 +607,7 @@ namespace JusungLevel_V2
                     _isSimulationMode = false;
                 }
 
+                UpdateSystemStatus();
                 pictureBox1.Invalidate(_serialStatusBounds);
             }
         }
@@ -323,9 +629,15 @@ namespace JusungLevel_V2
 
         private void EnsureSerialPortOpen()
         {
+            if (SystemStatus.IsCommunicationOwnedByOther(SystemStatusOwner.Flatness))
+            {
+                throw new InvalidOperationException("Recording 화면에서 통신이 연결되어 있습니다.\r\n통신 연결을 종료한 후 다시 시도하세요.");
+            }
+
             if (GlobalSettings.SensorType == SensorType.Simulator)
             {
                 _isSimulationMode = true;
+                SystemStatus.AcquireCommunication(SystemStatusOwner.Flatness);
                 return;
             }
 
@@ -336,6 +648,7 @@ namespace JusungLevel_V2
 
             if (_serialPort.IsOpen)
             {
+                SystemStatus.AcquireCommunication(SystemStatusOwner.Flatness);
                 return;
             }
 
@@ -348,6 +661,14 @@ namespace JusungLevel_V2
             _serialPort.ReadTimeout = 500;
             _serialPort.WriteTimeout = 500;
             _serialPort.Open();
+            SystemStatus.AcquireCommunication(SystemStatusOwner.Flatness);
+        }
+
+        private void UpdateSystemStatus()
+        {
+            bool isConnected = _serialPort.IsOpen || _isSimulationMode;
+            systemStatus.UpdateStatus(isConnected, isConnected, isConnected);
+            pictureBox1.Invalidate(systemStatus.Bounds);
         }
 
         private void CloseSerialPort()
@@ -361,6 +682,12 @@ namespace JusungLevel_V2
                 }
 
                 _isSimulationMode = false;
+                SystemStatus.ReleaseCommunication(SystemStatusOwner.Flatness);
+
+                if (systemStatus != null && pictureBox1 != null && !pictureBox1.IsDisposed)
+                {
+                    UpdateSystemStatus();
+                }
             }
             catch (ObjectDisposedException)
             {
@@ -452,6 +779,11 @@ namespace JusungLevel_V2
 
         private PressedButtonKind GetPressedButton(Point location)
         {
+            if (_saveDataBounds.Contains(location))
+            {
+                return PressedButtonKind.SaveData;
+            }
+
             if (zeroCalibration.ButtonBounds.Contains(location))
             {
                 return PressedButtonKind.ZeroCal;
@@ -465,6 +797,21 @@ namespace JusungLevel_V2
             if (measurement.StopButtonBounds.Contains(location))
             {
                 return PressedButtonKind.Stop;
+            }
+
+            if (measurementResult.ResetButtonBounds.Contains(location))
+            {
+                return PressedButtonKind.ResetResult;
+            }
+
+            if (historyLog.ExportButtonBounds.Contains(location))
+            {
+                return PressedButtonKind.Export;
+            }
+
+            if (historyLog.ClearButtonBounds.Contains(location))
+            {
+                return PressedButtonKind.ClearHistory;
             }
 
             return PressedButtonKind.None;
@@ -506,6 +853,14 @@ namespace JusungLevel_V2
                     }
 
                     return Properties.Resources.stop_flatness_on_en;
+                case PressedButtonKind.Export:
+                    return Properties.Resources.Export_on;
+                case PressedButtonKind.ClearHistory:
+                    return Properties.Resources.ClearHistory_on;
+                case PressedButtonKind.SaveData:
+                    return Properties.Resources.SaveData_on;
+                case PressedButtonKind.ResetResult:
+                    return Properties.Resources.Reset_on_Flatness;
                 default:
                     return null;
             }
@@ -521,6 +876,14 @@ namespace JusungLevel_V2
                     return measurement.StartButtonBounds;
                 case PressedButtonKind.Stop:
                     return measurement.StopButtonBounds;
+                case PressedButtonKind.Export:
+                    return historyLog.ExportButtonBounds;
+                case PressedButtonKind.ClearHistory:
+                    return historyLog.ClearButtonBounds;
+                case PressedButtonKind.SaveData:
+                    return _saveDataBounds;
+                case PressedButtonKind.ResetResult:
+                    return measurementResult.ResetButtonBounds;
                 default:
                     return Rectangle.Empty;
             }
@@ -561,7 +924,11 @@ namespace JusungLevel_V2
             None,
             ZeroCal,
             Start,
-            Stop
+            Stop,
+            Export,
+            ClearHistory,
+            SaveData,
+            ResetResult
         }
     }
 }
