@@ -1,0 +1,210 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{70E95DA6-F036-4B68-9A48-3F902654CD78}</ProjectGuid>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>JusungLevel_V2</RootNamespace>
+    <AssemblyName>JusungLevel_V2</AssemblyName>
+    <TargetFrameworkVersion>v4.7.1</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup>
+    <ApplicationIcon>Logo.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Xml.Linq" />
+    <Reference Include="System.Data.DataSetExtensions" />
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.Data" />
+    <Reference Include="System.Deployment" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Xml" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Classes\Recording\AdjustInstructions.cs" />
+    <Compile Include="Classes\Recording\ApplicationVersion.cs" />
+    <Compile Include="Classes\Recording\BaumerModbusRtuPoller.cs" />
+    <Compile Include="Classes\ClassDefines.cs" />
+    <Compile Include="Classes\DisplayRect.cs" />
+    <Compile Include="Classes\Flatness\AnalysisValues.cs" />
+    <Compile Include="Classes\Flatness\HorizontalFlatnessGraph.cs" />
+    <Compile Include="Classes\Flatness\HistoryLog.cs" />
+    <Compile Include="Classes\Flatness\Measurement.cs" />
+    <Compile Include="Classes\Flatness\MeasurementResult.cs" />
+    <Compile Include="Classes\Flatness\MainDiskFlatnessGraph.cs" />
+    <Compile Include="Classes\Flatness\SensorInputValues.cs" />
+    <Compile Include="Classes\Flatness\SensorQuantityPanel.cs" />
+    <Compile Include="Classes\MeasurementFrameLogger.cs" />
+    <Compile Include="Classes\Recording\HeightMap.cs" />
+    <Compile Include="Classes\Recording\HistoryLog.cs" />
+    <Compile Include="Classes\Recording\LevelingResult.cs" />
+    <Compile Include="Classes\Recording\Measurement.cs" />
+    <Compile Include="Classes\PdfImageWriter.cs" />
+    <Compile Include="Classes\RectHelper.cs" />
+    <Compile Include="Classes\SensorCommunicationController.cs" />
+    <Compile Include="Classes\Recording\SerialSensorFrame.cs" />
+    <Compile Include="Classes\Recording\SensorReadings.cs" />
+    <Compile Include="Classes\SystemStatus.cs" />
+    <Compile Include="Classes\Recording\TargetReference.cs" />
+    <Compile Include="Classes\Recording\TiltView.cs" />
+    <Compile Include="Classes\ZeroCalibration.cs" />
+    <Compile Include="FormMain.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormGuidancePopup.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormMain.Designer.cs">
+      <DependentUpon>FormMain.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormSerialSettings.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormZeroCalibrationSettings.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Program.cs" />
+    <Compile Include="Properties\AssemblyInfo.cs" />
+    <EmbeddedResource Include="FormMain.resx">
+      <DependentUpon>FormMain.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Properties\Resources.resx">
+      <Generator>ResXFileCodeGenerator</Generator>
+      <LastGenOutput>Resources.Designer.cs</LastGenOutput>
+      <SubType>Designer</SubType>
+    </EmbeddedResource>
+    <Compile Include="Properties\Resources.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DependentUpon>Resources.resx</DependentUpon>
+      <DesignTime>True</DesignTime>
+    </Compile>
+    <None Include="Properties\Settings.settings">
+      <Generator>SettingsSingleFileGenerator</Generator>
+      <LastGenOutput>Settings.Designer.cs</LastGenOutput>
+    </None>
+    <Compile Include="Properties\Settings.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DependentUpon>Settings.settings</DependentUpon>
+      <DesignTimeSharedInput>True</DesignTimeSharedInput>
+    </Compile>
+    <Compile Include="UserControls\UcRecording.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="UserControls\UcRecording.Designer.cs">
+      <DependentUpon>UcRecording.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UserControls\UcFlatness.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="UserControls\UcFlatness.Designer.cs">
+      <DependentUpon>UcFlatness.cs</DependentUpon>
+    </Compile>
+    <EmbeddedResource Include="UserControls\UcRecording.resx">
+      <DependentUpon>UcRecording.cs</DependentUpon>
+    </EmbeddedResource>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="App.config" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Image_01.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\01_recording_en.jpg" />
+    <None Include="Resources\01_recording_kr.jpg" />
+    <None Include="Resources\02_flatness_en_1.jpg" />
+    <None Include="Resources\02_flatness_kr_1.jpg" />
+    <None Include="Resources\btn\ZeroCal_recording_on.png" />
+    <None Include="Resources\btn\recording_start_on_kr.png" />
+    <None Include="Resources\btn\recording_stop_on_kr.png" />
+    <None Include="Resources\btn\start_recording_on_en.png" />
+    <None Include="Resources\btn\stop_recording_on_en.png" />
+    <None Include="Resources\btn\Reset_on.png" />
+    <None Include="Resources\btn\sensor_1_on.png" />
+    <None Include="Resources\btn\sensor_2_on.png" />
+    <None Include="Resources\btn\sensor_3_on.png" />
+    <None Include="Resources\btn\sensor_4_on.png" />
+    <None Include="Resources\btn\sensor_all_on.png" />
+    <None Include="Resources\btn\ClearHistory_on.png" />
+    <None Include="Resources\btn\Export_on.png" />
+    <None Include="Resources\btn\SaveResult_on.png" />
+    <None Include="Resources\btn\Up_Enable.png" />
+    <None Include="Resources\btn\Up_Disable.png" />
+    <None Include="Resources\btn\Down_Enable.png" />
+    <None Include="Resources\btn\Down_Disable.png" />
+    <None Include="Resources\btn\mm_Gray.png" />
+    <None Include="Resources\btn\mm_Minus.png" />
+    <None Include="Resources\btn\mm_Plus.png" />
+    <None Include="Resources\btn\Cancel.png" />
+    <None Include="Resources\btn\Save.png" />
+    <None Include="Resources\Sensor6_kr.png" />
+    <None Include="Resources\Sensor4_en.png" />
+    <None Include="Resources\Sensor4_kr.png" />
+    <None Include="Resources\Sensor5_en.png" />
+    <None Include="Resources\Sensor5_kr.png" />
+    <None Include="Resources\Sensor6_en.png" />
+    <None Include="Resources\btn\ZeroCal_flatness_on.png" />
+    <None Include="Resources\btn\측정시작_flatness_on.png" />
+    <None Include="Resources\btn\start_flatness_on_en.png" />
+    <None Include="Resources\btn\start_flatness_on_kr.png" />
+    <None Include="Resources\btn\stop_flatness_on_en.png" />
+    <None Include="Resources\btn\stop_flatness_on_kr.png" />
+    <None Include="Resources\FlatMeasureCombo.png" />
+    <None Include="Resources\btn\checkbox_on_p1.png" />
+    <None Include="Resources\btn\checkbox_on_p2.png" />
+    <None Include="Resources\btn\checkbox_on_p3.png" />
+    <None Include="Resources\btn\checkbox_on_p4.png" />
+    <None Include="Resources\btn\checkbox_on_p5.png" />
+    <None Include="Resources\btn\checkbox_on_p6.png" />
+    <None Include="Resources\btn\checkbox_on_ShowSpecRange.png" />
+    <None Include="Resources\btn\AutoScale_on.png" />
+    <None Include="Resources\btn\SaveData_on.png" />
+    <None Include="Resources\btn\Reset_on_Flatness.png" />
+    <None Include="Resources\popup.jpg" />
+    <None Include="Resources\btn\dlg_btn_Cancel.png" />
+    <None Include="Resources\btn\dlg_btn_Cancel_on.png" />
+    <None Include="Resources\btn\dlg_btn_CaptureZero.png" />
+    <None Include="Resources\btn\dlg_btn_CaptureZero_on.png" />
+    <None Include="Resources\btn\dlg_btn_Reset.png" />
+    <None Include="Resources\btn\dlg_btn_Reset_on.png" />
+    <None Include="Resources\btn\dlg_btn_Save.png" />
+    <None Include="Resources\btn\dlg_btn_Save_on.png" />
+    <None Include="Resources\tooltip_목표값.png" />
+    <None Include="Resources\tooltip_기울기.png" />
+    <None Include="Resources\tooltip_maindisk.png" />
+    <Content Include="서버접속정보.txt" />
+    <None Include="Image_01_EN.png" />
+    <None Include="Image_01_KR.png" />
+    <Content Include="Logo.ico" />
+  </ItemGroup>
+  <ItemGroup />
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

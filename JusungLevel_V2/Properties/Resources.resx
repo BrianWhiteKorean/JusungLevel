@@ -148,6 +148,30 @@
   <data name="ClearHistory_on" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\btn\ClearHistory_on.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
+  <data name="dlg_btn_Cancel" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\btn\dlg_btn_Cancel.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="dlg_btn_Cancel_on" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\btn\dlg_btn_Cancel_on.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="dlg_btn_CaptureZero" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\btn\dlg_btn_CaptureZero.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="dlg_btn_CaptureZero_on" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\btn\dlg_btn_CaptureZero_on.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="dlg_btn_Reset" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\btn\dlg_btn_Reset.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="dlg_btn_Reset_on" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\btn\dlg_btn_Reset_on.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="dlg_btn_Save" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\btn\dlg_btn_Save.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="dlg_btn_Save_on" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\btn\dlg_btn_Save_on.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
   <data name="Down_Disable" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\btn\Down_Disable.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
@@ -174,6 +198,9 @@
   </data>
   <data name="mm_Plus" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\btn\mm_Plus.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="popup" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\popup.jpg;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
   <data name="recording_start_on_kr" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\btn\recording_start_on_kr.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
@@ -249,6 +276,15 @@
   </data>
   <data name="stop_recording_on_en" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\btn\stop_recording_on_en.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="tooltip_maindisk" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\tooltip_maindisk.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="tooltip_기울기" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\tooltip_기울기.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="tooltip_목표값" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\tooltip_목표값.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
   <data name="Up_Disable" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\btn\Up_Disable.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>

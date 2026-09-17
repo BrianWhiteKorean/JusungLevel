@@ -13,8 +13,8 @@ namespace JusungLevel_V2.Classes.Recording
         private readonly byte[] _slaveIds;
         private byte[] _targetSlaveIds;
         private readonly List<byte> _rxBuffer = new List<byte>();
-        private readonly double[] _values = new double[4];
-        private readonly bool[] _receivedChannels = new bool[4];
+        private readonly double[] _values;
+        private readonly bool[] _receivedChannels;
         private int _nextTargetIndex;
 
         public BaumerModbusRtuPoller()
@@ -24,13 +24,15 @@ namespace JusungLevel_V2.Classes.Recording
 
         public BaumerModbusRtuPoller(byte[] slaveIds)
         {
-            if (slaveIds == null || slaveIds.Length != 4)
+            if (slaveIds == null || slaveIds.Length < 1 || slaveIds.Length > 6)
             {
-                throw new ArgumentException("Baumer polling requires exactly 4 slave IDs.", "slaveIds");
+                throw new ArgumentException("Baumer polling requires 1 to 6 slave IDs.", "slaveIds");
             }
 
             _slaveIds = slaveIds;
             _targetSlaveIds = slaveIds;
+            _values = new double[slaveIds.Length];
+            _receivedChannels = new bool[slaveIds.Length];
         }
 
         public bool HasFrame { get; private set; }
@@ -122,7 +124,7 @@ namespace JusungLevel_V2.Classes.Recording
 
                 if (AllChannelsMeasured())
                 {
-                    LastFrame = SerialSensorFrame.Create(_values[0], _values[1], _values[2], _values[3]);
+                    LastFrame = CreateFrameFromValues();
                     HasFrame = true;
                     frame = LastFrame;
                     return true;
@@ -263,6 +265,22 @@ namespace JusungLevel_V2.Classes.Recording
             bytes[2] = (byte)(highRegister & 0xFF);
             bytes[3] = (byte)(highRegister >> 8);
             return BitConverter.ToSingle(bytes, 0);
+        }
+
+        private SerialSensorFrame CreateFrameFromValues()
+        {
+            return SerialSensorFrame.Create(
+                GetValue(0),
+                GetValue(1),
+                GetValue(2),
+                GetValue(3),
+                GetValue(4),
+                GetValue(5));
+        }
+
+        private double GetValue(int index)
+        {
+            return index < _values.Length ? _values[index] : double.NaN;
         }
     }
 }

@@ -16,7 +16,11 @@ namespace JusungLevel_V2
         private readonly Timer _clockTimer;
         private readonly Timer _pressedButtonTimer;
         private readonly Timer _measurementResultTimer;
-        private readonly SerialPort _serialPort = new SerialPort();
+        private readonly SensorCommunicationController _sensorCommunication;
+        private readonly MeasurementFrameLogger _measurementFrameLogger = new MeasurementFrameLogger();
+        private readonly double[] _measurementSums = new double[6];
+        private readonly double[] _measurementMins = new double[6];
+        private readonly double[] _measurementMaxes = new double[6];
         private const float SystemTimeFontSize = 12F;
         private readonly ZeroCalibrationModule zeroCalibration;
         private readonly SensorQuantityPanel sensorQuantityPanel;
@@ -24,6 +28,7 @@ namespace JusungLevel_V2
         private readonly MeasurementResult measurementResult;
         private readonly SensorInputValues sensorInputValues;
         private readonly HorizontalFlatnessGraph horizontalFlatnessGraph;
+        private readonly MainDiskFlatnessGraph mainDiskFlatnessGraph;
         private readonly AnalysisValues analysisValues;
         private readonly SystemStatus systemStatus;
         private readonly FlatnessHistoryLog historyLog;
@@ -41,6 +46,8 @@ namespace JusungLevel_V2
         private readonly Rectangle _projectNoMetadataBounds = RectHelper.FromLTRB(1628, 888, 1900, 915);
         private readonly Rectangle _inspectorMetadataBounds = RectHelper.FromLTRB(1628, 919, 1900, 945);
         private readonly Rectangle _tempMetadataBounds = RectHelper.FromLTRB(1628, 950, 1900, 976);
+        private readonly Rectangle _mainDiskGuidanceBoundsKr = RectHelper.FromLTRB(950, 570, 980, 597);
+        private readonly Rectangle _mainDiskGuidanceBoundsEn = RectHelper.FromLTRB(990, 571, 1020, 594);
         private TextBox _projectNoTextBox;
         private TextBox _inspectorTextBox;
         private TextBox _tempTextBox;
@@ -50,18 +57,23 @@ namespace JusungLevel_V2
         private bool _isClosing;
         private bool _isKorean = true;
         private PressedButtonKind _pressedButton = PressedButtonKind.None;
+        private SerialSensorFrame _lastLiveSensorFrame;
+        private DateTime _lastSensorFrameReceivedAt = DateTime.MinValue;
+        private int _measurementValueCount;
 
         public event EventHandler LevelingRequested;
         public event EventHandler FlatnessRequested;
 
         public bool IsCommunicationConnected
         {
-            get { return _serialPort.IsOpen || _isSimulationMode; }
+            get { return _sensorCommunication != null && _sensorCommunication.IsConnected; }
         }
 
         public UcFlatness()
         {
             InitializeComponent();
+            _sensorCommunication = new SensorCommunicationController(this, SystemStatusOwner.Flatness);
+            _sensorCommunication.FrameReceived += sensorCommunication_FrameReceived;
             zeroCalibration = new ZeroCalibrationModule(120, 50, 386, 165);
             zeroCalibration.SetButtonBounds(RectHelper.FromLTRB(130, 94, 376, 135));
             SharedZeroCalibration.ApplyTo(zeroCalibration);
@@ -69,6 +81,7 @@ namespace JusungLevel_V2
             measurement = new FlatnessMeasurement(395, 50, 635, 235);
             measurementResult = new MeasurementResult(645, 50, 1909, 235);
             horizontalFlatnessGraph = new HorizontalFlatnessGraph(395, 246, 1530, 553);
+            mainDiskFlatnessGraph = new MainDiskFlatnessGraph(790, 565, 1530, 820);
             analysisValues = new AnalysisValues(1540, 246, 1909, 516);
             sensorInputValues = new SensorInputValues(120, 565, 780, 820);
             systemStatus = new SystemStatus(1540, 668, 1909, 775, SystemStatusOwner.Flatness);
@@ -95,6 +108,7 @@ namespace JusungLevel_V2
             _measurementResultTimer = new Timer();
             _measurementResultTimer.Interval = 1000;
             _measurementResultTimer.Tick += measurementResultTimer_Tick;
+            ResetMeasurementAccumulation();
         }
 
         private void UcFlatness_Disposed(object sender, EventArgs e)
@@ -116,8 +130,20 @@ namespace JusungLevel_V2
             _pressedButtonTimer.Dispose();
             _measurementResultTimer.Stop();
             _measurementResultTimer.Dispose();
-            CloseSerialPort();
-            _serialPort.Dispose();
+            _measurementFrameLogger.Dispose();
+            _sensorCommunication.Dispose();
+        }
+
+        private void StartMeasurementFrameLog(string sourceName)
+        {
+            try
+            {
+                _measurementFrameLogger.Start(sourceName);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "측정 데이터 로그 파일을 생성할 수 없습니다." + Environment.NewLine + ex.Message, "Measurement Log", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
 
         private void clockTimer_Tick(object sender, EventArgs e)
@@ -133,6 +159,7 @@ namespace JusungLevel_V2
             sensorQuantityPanel.Draw(e.Graphics);
             measurementResult.Draw(e.Graphics);
             horizontalFlatnessGraph.Draw(e.Graphics);
+            mainDiskFlatnessGraph.Draw(e.Graphics);
             analysisValues.Draw(e.Graphics);
             sensorInputValues.Draw(e.Graphics);
             systemStatus.Draw(e.Graphics, Font);
@@ -210,9 +237,11 @@ namespace JusungLevel_V2
                 return;
             }
 
+            bool wasMeasuring = measurement.IsMeasuring;
+
             if (measurement.HandleClick(e.Location))
             {
-                ApplyMeasurementAction();
+                ApplyMeasurementAction(wasMeasuring);
                 pictureBox1.Invalidate(measurement.SpeedComboDropDownBounds);
                 pictureBox1.Invalidate(measurement.Bounds);
                 return;
@@ -220,6 +249,7 @@ namespace JusungLevel_V2
 
             if (measurementResult.HandleClick(e.Location))
             {
+                ResetMeasurementAccumulation();
                 pictureBox1.Invalidate(measurementResult.Bounds);
                 return;
             }
@@ -227,6 +257,13 @@ namespace JusungLevel_V2
             if (horizontalFlatnessGraph.HandleClick(e.Location))
             {
                 pictureBox1.Invalidate(horizontalFlatnessGraph.Bounds);
+                return;
+            }
+
+            if (GetMainDiskGuidanceBounds().Contains(e.Location))
+            {
+                EndDataStorageEditing();
+                ShowGuidancePopup(Properties.Resources.tooltip_maindisk, GetMainDiskGuidanceBounds());
                 return;
             }
 
@@ -255,11 +292,19 @@ namespace JusungLevel_V2
                 return;
             }
 
-            if (sensorQuantityPanel.HandleClick(e.Location))
+            if (sensorQuantityPanel.IsClickable(e.Location))
             {
+                if (IsCommunicationConnected)
+                {
+                    MessageBox.Show(this, "통신 중에는 센서 수량을 변경할 수 없습니다.", "Sensor Count", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                sensorQuantityPanel.HandleClick(e.Location);
                 horizontalFlatnessGraph.SetVisibleSensorCount(sensorQuantityPanel.SensorCount);
                 sensorInputValues.SetVisibleSensorCount(sensorQuantityPanel.SensorCount);
                 pictureBox1.Invalidate(horizontalFlatnessGraph.Bounds);
+                pictureBox1.Invalidate(mainDiskFlatnessGraph.Bounds);
                 pictureBox1.Invalidate(sensorInputValues.Bounds);
                 pictureBox1.Invalidate(sensorQuantityPanel.Bounds);
                 return;
@@ -289,6 +334,7 @@ namespace JusungLevel_V2
                 || measurement.IsClickable(e.Location)
                 || measurementResult.IsClickable(e.Location)
                 || horizontalFlatnessGraph.IsClickable(e.Location)
+                || GetMainDiskGuidanceBounds().Contains(e.Location)
                 || historyLog.IsClickable(e.Location)
                 || sensorQuantityPanel.IsClickable(e.Location)
                 || _koreanLanguageBounds.Contains(e.Location)
@@ -314,55 +360,222 @@ namespace JusungLevel_V2
             UpdateMeasurementAverage();
         }
 
-        private void ApplyMeasurementAction()
+        private void ApplyMeasurementAction(bool wasMeasuring)
         {
             switch (measurement.LastAction)
             {
                 case FlatnessMeasurementAction.Start:
-                    UpdateMeasurementAverage();
-                    _measurementResultTimer.Start();
+                    if (!wasMeasuring)
+                    {
+                        StartMeasurement();
+                    }
                     break;
                 case FlatnessMeasurementAction.Stop:
-                    _measurementResultTimer.Stop();
+                    if (wasMeasuring)
+                    {
+                        StopMeasurementAndEvaluate();
+                    }
                     break;
             }
         }
 
-        private void UpdateMeasurementAverage()
+        private void StartMeasurement()
         {
-            if (!measurement.IsMeasuring)
-            {
-                return;
-            }
+            ResetMeasurementAccumulation();
+            _lastLiveSensorFrame = null;
+            _lastSensorFrameReceivedAt = DateTime.MinValue;
+            measurementResult.Clear();
+            DateTime startedAt = DateTime.Now;
+            horizontalFlatnessGraph.AutoScale = true;
+            horizontalFlatnessGraph.BeginMeasurement(startedAt);
+            mainDiskFlatnessGraph.BeginMeasurement(startedAt);
+            pictureBox1.Invalidate(measurementResult.Bounds);
+            pictureBox1.Invalidate(horizontalFlatnessGraph.Bounds);
+            pictureBox1.Invalidate(mainDiskFlatnessGraph.Bounds);
 
+            try
+            {
+                _sensorCommunication.Configure(_portName, _baudRate);
+                StartMeasurementFrameLog("Flatness");
+                _sensorCommunication.Start(sensorInputValues.VisibleSensorCount, measurement.SelectedIntervalMilliseconds);
+                _isSimulationMode = _sensorCommunication.IsSimulationMode;
+                _measurementResultTimer.Start();
+                UpdateSystemStatus();
+                pictureBox1.Invalidate(_serialStatusBounds);
+            }
+            catch (Exception ex)
+            {
+                _measurementFrameLogger.Stop();
+                measurement.Stop();
+                _measurementResultTimer.Stop();
+                MessageBox.Show(this, ex.Message, "통신 설정 오류", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                UpdateSystemStatus();
+                pictureBox1.Invalidate(measurement.Bounds);
+                pictureBox1.Invalidate(_serialStatusBounds);
+            }
+        }
+
+        private void StopMeasurementAndEvaluate()
+        {
+            _measurementResultTimer.Stop();
+            _measurementFrameLogger.Stop();
+            _sensorCommunication.Stop();
+            _isSimulationMode = false;
+            EvaluateMeasurementResult();
+            UpdateSystemStatus();
+            pictureBox1.Invalidate(_serialStatusBounds);
+        }
+
+        private void sensorCommunication_FrameReceived(object sender, SensorFrameReceivedEventArgs e)
+        {
+            _measurementFrameLogger.WriteFrame(e.Frame);
+            _lastLiveSensorFrame = e.Frame;
+            _lastSensorFrameReceivedAt = DateTime.Now;
+            SerialSensorFrame calibratedFrame = zeroCalibration.ApplyOffsets(e.Frame);
+            ApplyFlatnessSensorFrame(calibratedFrame);
+        }
+
+        private void ApplyFlatnessSensorFrame(SerialSensorFrame frame)
+        {
             int sensorCount = sensorInputValues.VisibleSensorCount;
-            if (sensorCount <= 0)
+
+            for (int i = 0; i < 6; i++)
             {
-                return;
+                double value = i < sensorCount ? frame.GetValue(i + 1) : double.NaN;
+                sensorInputValues.UpdateValue(i + 1, value);
             }
 
-            double total = 0.0;
-            int validCount = 0;
+            AccumulateMeasurementFrame(frame, sensorCount);
+            UpdateAnalysisValues();
+            DateTime measuredAt = DateTime.Now;
+            horizontalFlatnessGraph.AddSample(measuredAt, frame.P1, frame.P2, frame.P3, frame.P4, frame.P5, frame.P6);
+            mainDiskFlatnessGraph.AddSample(measuredAt, frame.P1);
+            UpdateMeasurementAverage();
+            UpdateSystemStatus();
 
-            for (int i = 0; i < sensorCount && i < sensorInputValues.Values.Length; i++)
+            pictureBox1.Invalidate(sensorInputValues.Bounds);
+            pictureBox1.Invalidate(analysisValues.Bounds);
+            pictureBox1.Invalidate(horizontalFlatnessGraph.Bounds);
+            pictureBox1.Invalidate(mainDiskFlatnessGraph.Bounds);
+        }
+
+        private void AccumulateMeasurementFrame(SerialSensorFrame frame, int sensorCount)
+        {
+            for (int i = 0; i < sensorCount && i < 6; i++)
             {
-                double value = sensorInputValues.Values[i];
+                double value = frame.GetValue(i + 1);
                 if (double.IsNaN(value))
                 {
                     continue;
                 }
 
-                total += value;
-                validCount++;
+                _measurementSums[i] += value;
+                _measurementMins[i] = double.IsNaN(_measurementMins[i]) ? value : Math.Min(_measurementMins[i], value);
+                _measurementMaxes[i] = double.IsNaN(_measurementMaxes[i]) ? value : Math.Max(_measurementMaxes[i], value);
+                _measurementValueCount++;
             }
+        }
 
-            if (validCount <= 0)
+        private void UpdateMeasurementAverage()
+        {
+            if (_measurementValueCount <= 0)
             {
                 return;
             }
 
-            measurementResult.UpdateAverage(total / validCount);
+            double total = 0.0;
+            for (int i = 0; i < _measurementSums.Length; i++)
+            {
+                total += _measurementSums[i];
+            }
+
+            measurementResult.UpdateAverage(total / _measurementValueCount);
             pictureBox1.Invalidate(measurementResult.Bounds);
+        }
+
+        private void EvaluateMeasurementResult()
+        {
+            if (_measurementValueCount <= 0)
+            {
+                return;
+            }
+
+            double total = 0.0;
+            for (int i = 0; i < _measurementSums.Length; i++)
+            {
+                total += _measurementSums[i];
+            }
+
+            double average = total / _measurementValueCount;
+            double mainDiskFlatness = HasMeasuredSensor(0) ? _measurementMaxes[0] - _measurementMins[0] : 0.0;
+            double horizontalMin = double.MaxValue;
+            double horizontalMax = double.MinValue;
+
+            for (int i = 0; i < sensorInputValues.VisibleSensorCount && i < 6; i++)
+            {
+                if (!HasMeasuredSensor(i))
+                {
+                    continue;
+                }
+
+                horizontalMin = Math.Min(horizontalMin, _measurementMins[i]);
+                horizontalMax = Math.Max(horizontalMax, _measurementMaxes[i]);
+            }
+
+            if (horizontalMin == double.MaxValue || horizontalMax == double.MinValue)
+            {
+                return;
+            }
+
+            double horizontalFlatness = horizontalMax - horizontalMin;
+            string result = horizontalFlatness < 0.6 || mainDiskFlatness < 0.3 ? "OK" : "REJECT";
+            measurementResult.UpdateValues(average, mainDiskFlatness, horizontalMin, horizontalMax, horizontalFlatness, result);
+            historyLog.AddFromResult(
+                measurementResult,
+                GetMeasuredSensorValue(0),
+                GetMeasuredSensorValue(1),
+                GetMeasuredSensorValue(2),
+                GetMeasuredSensorValue(3),
+                GetMeasuredSensorValue(4),
+                GetMeasuredSensorValue(5));
+
+            pictureBox1.Invalidate(measurementResult.Bounds);
+            pictureBox1.Invalidate(historyLog.Bounds);
+        }
+
+        private void ResetMeasurementAccumulation()
+        {
+            for (int i = 0; i < 6; i++)
+            {
+                _measurementSums[i] = 0.0;
+                _measurementMins[i] = double.NaN;
+                _measurementMaxes[i] = double.NaN;
+            }
+
+            _measurementValueCount = 0;
+        }
+
+        private void UpdateAnalysisValues()
+        {
+            analysisValues.UpdateValues(_measurementMins, _measurementMaxes, _measurementValueCount);
+        }
+
+        private bool HasMeasuredSensor(int index)
+        {
+            return index >= 0
+                && index < 6
+                && !double.IsNaN(_measurementMins[index])
+                && !double.IsNaN(_measurementMaxes[index]);
+        }
+
+        private double GetMeasuredSensorValue(int index)
+        {
+            if (!HasMeasuredSensor(index))
+            {
+                return double.NaN;
+            }
+
+            return (_measurementMins[index] + _measurementMaxes[index]) / 2.0;
         }
 
         private void ConfigureDataStorageEditors()
@@ -472,6 +685,31 @@ namespace JusungLevel_V2
             Size = image.Size;
         }
 
+        private Rectangle GetMainDiskGuidanceBounds()
+        {
+            return _isKorean ? _mainDiskGuidanceBoundsKr : _mainDiskGuidanceBoundsEn;
+        }
+
+        private void ShowGuidancePopup(Image image, Rectangle iconBounds)
+        {
+            FormGuidancePopup popup = new FormGuidancePopup(image);
+            Point popupLocation = pictureBox1.PointToScreen(new Point(iconBounds.Left, iconBounds.Bottom + 4));
+            Screen screen = Screen.FromControl(this);
+
+            if (popupLocation.X + popup.Width > screen.WorkingArea.Right)
+            {
+                popupLocation.X = screen.WorkingArea.Right - popup.Width;
+            }
+
+            if (popupLocation.Y + popup.Height > screen.WorkingArea.Bottom)
+            {
+                popupLocation.Y = pictureBox1.PointToScreen(new Point(iconBounds.Right + 4, iconBounds.Top)).Y;
+            }
+
+            popup.Location = popupLocation;
+            popup.Show(this);
+        }
+
         private void DrawDataStorageMetadata(Graphics graphics)
         {
             using (Font font = new Font(Font.FontFamily, 9F, FontStyle.Bold))
@@ -553,12 +791,16 @@ namespace JusungLevel_V2
             try
             {
                 SharedZeroCalibration.ApplyTo(zeroCalibration);
+                bool hasLiveValues = IsLiveSensorAvailable();
+                SerialSensorFrame liveFrame = hasLiveValues
+                    ? _lastLiveSensorFrame
+                    : SerialSensorFrame.Create(0.0, 0.0, 0.0, 0.0, double.NaN, double.NaN);
 
                 using (var dialog = new FormZeroCalibrationSettings(
-                    SerialSensorFrame.Create(0.0, 0.0, 0.0, 0.0),
-                    false,
+                    liveFrame,
+                    hasLiveValues,
                     zeroCalibration,
-                    null))
+                    GetZeroCalibrationLiveFrame))
                 {
                     if (dialog.ShowDialog(this) != DialogResult.OK)
                     {
@@ -569,7 +811,9 @@ namespace JusungLevel_V2
                         dialog.P1Offset,
                         dialog.P2Offset,
                         dialog.P3Offset,
-                        dialog.P4Offset);
+                        dialog.P4Offset,
+                        dialog.P5Offset,
+                        dialog.P6Offset);
                     SharedZeroCalibration.UpdateFrom(zeroCalibration);
                 }
             }
@@ -577,6 +821,19 @@ namespace JusungLevel_V2
             {
                 MessageBox.Show(this, ex.Message, "Zero Calibration 오류", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+        }
+
+        private bool IsLiveSensorAvailable()
+        {
+            return IsCommunicationConnected
+                && _lastLiveSensorFrame != null
+                && _lastSensorFrameReceivedAt != DateTime.MinValue
+                && (DateTime.Now - _lastSensorFrameReceivedAt).TotalMilliseconds <= 2000;
+        }
+
+        private SerialSensorFrame GetZeroCalibrationLiveFrame()
+        {
+            return IsLiveSensorAvailable() ? _lastLiveSensorFrame : null;
         }
 
         private void ShowSerialSettings()
@@ -592,7 +849,11 @@ namespace JusungLevel_V2
 
                 if (wasConnected)
                 {
-                    CloseSerialPort();
+                    StopMeasurementAndEvaluate();
+                    measurement.Stop();
+                    _measurementResultTimer.Stop();
+                    _isSimulationMode = false;
+                    pictureBox1.Invalidate(measurement.Bounds);
                     pictureBox1.Invalidate(_serialStatusBounds);
                     pictureBox1.Invalidate(systemStatus.Bounds);
                     return;
@@ -602,106 +863,24 @@ namespace JusungLevel_V2
                 _portName = dialog.PortName;
                 _baudRate = dialog.BaudRate;
 
-                if (!TryOpenSerialPort())
-                {
-                    _isSimulationMode = false;
-                }
-
                 UpdateSystemStatus();
                 pictureBox1.Invalidate(_serialStatusBounds);
             }
         }
 
-        private bool TryOpenSerialPort()
-        {
-            try
-            {
-                EnsureSerialPortOpen();
-                return true;
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(this, ex.Message, "통신 설정 오류", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
-
-            return false;
-        }
-
-        private void EnsureSerialPortOpen()
-        {
-            if (SystemStatus.IsCommunicationOwnedByOther(SystemStatusOwner.Flatness))
-            {
-                throw new InvalidOperationException("Recording 화면에서 통신이 연결되어 있습니다.\r\n통신 연결을 종료한 후 다시 시도하세요.");
-            }
-
-            if (GlobalSettings.SensorType == SensorType.Simulator)
-            {
-                _isSimulationMode = true;
-                SystemStatus.AcquireCommunication(SystemStatusOwner.Flatness);
-                return;
-            }
-
-            if (string.IsNullOrWhiteSpace(_portName))
-            {
-                throw new InvalidOperationException("통신포트를 설정하세요.");
-            }
-
-            if (_serialPort.IsOpen)
-            {
-                SystemStatus.AcquireCommunication(SystemStatusOwner.Flatness);
-                return;
-            }
-
-            _serialPort.PortName = _portName;
-            _serialPort.BaudRate = _baudRate;
-            _serialPort.DataBits = 8;
-            _serialPort.Parity = GlobalSettings.SensorType == SensorType.Baumer ? Parity.Even : Parity.None;
-            _serialPort.StopBits = StopBits.One;
-            _serialPort.Handshake = Handshake.None;
-            _serialPort.ReadTimeout = 500;
-            _serialPort.WriteTimeout = 500;
-            _serialPort.Open();
-            SystemStatus.AcquireCommunication(SystemStatusOwner.Flatness);
-        }
-
         private void UpdateSystemStatus()
         {
-            bool isConnected = _serialPort.IsOpen || _isSimulationMode;
-            systemStatus.UpdateStatus(isConnected, isConnected, isConnected);
+            bool isConnected = _sensorCommunication.IsConnected;
+            bool isCommunicating = _sensorCommunication.IsCommunicating;
+            systemStatus.UpdateStatus(isCommunicating, isCommunicating, isConnected);
             pictureBox1.Invalidate(systemStatus.Bounds);
-        }
-
-        private void CloseSerialPort()
-        {
-            try
-            {
-                if (_serialPort.IsOpen)
-                {
-                    _serialPort.DiscardInBuffer();
-                    _serialPort.Close();
-                }
-
-                _isSimulationMode = false;
-                SystemStatus.ReleaseCommunication(SystemStatusOwner.Flatness);
-
-                if (systemStatus != null && pictureBox1 != null && !pictureBox1.IsDisposed)
-                {
-                    UpdateSystemStatus();
-                }
-            }
-            catch (ObjectDisposedException)
-            {
-            }
-            catch (InvalidOperationException)
-            {
-            }
         }
 
         private string GetSerialStatusText()
         {
-            if (_isSimulationMode)
+            if (_sensorCommunication.IsSimulationMode)
             {
-                return "Simulation / 200 ms / Open";
+                return "Simulation / " + measurement.SelectedIntervalMilliseconds + " ms / Open";
             }
 
             if (GlobalSettings.SensorType == SensorType.Baumer)
@@ -710,14 +889,14 @@ namespace JusungLevel_V2
                     "Baumer / {0} / {1} bps / {2}",
                     string.IsNullOrWhiteSpace(_portName) ? "Port not set" : _portName,
                     _baudRate,
-                    _serialPort.IsOpen ? "Open" : "Closed");
+                    _sensorCommunication.IsConnected ? "Open" : "Closed");
             }
 
             return string.Format(
                 "Simulator / {0} / {1} bps / {2}",
                 string.IsNullOrWhiteSpace(_portName) ? "Port not set" : _portName,
                 _baudRate,
-                _serialPort.IsOpen ? "Open" : "Closed");
+                _sensorCommunication.IsConnected ? "Open" : "Closed");
         }
 
         private void DrawSerialStatus(Graphics graphics)

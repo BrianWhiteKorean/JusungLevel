@@ -203,6 +203,86 @@ namespace JusungLevel_V2.Properties {
         /// <summary>
         ///   System.Drawing.Bitmap 형식의 지역화된 리소스를 찾습니다.
         /// </summary>
+        internal static System.Drawing.Bitmap dlg_btn_Cancel {
+            get {
+                object obj = ResourceManager.GetObject("dlg_btn_Cancel", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   System.Drawing.Bitmap 형식의 지역화된 리소스를 찾습니다.
+        /// </summary>
+        internal static System.Drawing.Bitmap dlg_btn_Cancel_on {
+            get {
+                object obj = ResourceManager.GetObject("dlg_btn_Cancel_on", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   System.Drawing.Bitmap 형식의 지역화된 리소스를 찾습니다.
+        /// </summary>
+        internal static System.Drawing.Bitmap dlg_btn_CaptureZero {
+            get {
+                object obj = ResourceManager.GetObject("dlg_btn_CaptureZero", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   System.Drawing.Bitmap 형식의 지역화된 리소스를 찾습니다.
+        /// </summary>
+        internal static System.Drawing.Bitmap dlg_btn_CaptureZero_on {
+            get {
+                object obj = ResourceManager.GetObject("dlg_btn_CaptureZero_on", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   System.Drawing.Bitmap 형식의 지역화된 리소스를 찾습니다.
+        /// </summary>
+        internal static System.Drawing.Bitmap dlg_btn_Reset {
+            get {
+                object obj = ResourceManager.GetObject("dlg_btn_Reset", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   System.Drawing.Bitmap 형식의 지역화된 리소스를 찾습니다.
+        /// </summary>
+        internal static System.Drawing.Bitmap dlg_btn_Reset_on {
+            get {
+                object obj = ResourceManager.GetObject("dlg_btn_Reset_on", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   System.Drawing.Bitmap 형식의 지역화된 리소스를 찾습니다.
+        /// </summary>
+        internal static System.Drawing.Bitmap dlg_btn_Save {
+            get {
+                object obj = ResourceManager.GetObject("dlg_btn_Save", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   System.Drawing.Bitmap 형식의 지역화된 리소스를 찾습니다.
+        /// </summary>
+        internal static System.Drawing.Bitmap dlg_btn_Save_on {
+            get {
+                object obj = ResourceManager.GetObject("dlg_btn_Save_on", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   System.Drawing.Bitmap 형식의 지역화된 리소스를 찾습니다.
+        /// </summary>
         internal static System.Drawing.Bitmap Down_Disable {
             get {
                 object obj = ResourceManager.GetObject("Down_Disable", resourceCulture);
@@ -286,6 +366,16 @@ namespace JusungLevel_V2.Properties {
         internal static System.Drawing.Bitmap mm_Plus {
             get {
                 object obj = ResourceManager.GetObject("mm_Plus", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   System.Drawing.Bitmap 형식의 지역화된 리소스를 찾습니다.
+        /// </summary>
+        internal static System.Drawing.Bitmap popup {
+            get {
+                object obj = ResourceManager.GetObject("popup", resourceCulture);
                 return ((System.Drawing.Bitmap)(obj));
             }
         }
@@ -536,6 +626,36 @@ namespace JusungLevel_V2.Properties {
         internal static System.Drawing.Bitmap stop_recording_on_en {
             get {
                 object obj = ResourceManager.GetObject("stop_recording_on_en", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   System.Drawing.Bitmap 형식의 지역화된 리소스를 찾습니다.
+        /// </summary>
+        internal static System.Drawing.Bitmap tooltip_maindisk {
+            get {
+                object obj = ResourceManager.GetObject("tooltip_maindisk", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   System.Drawing.Bitmap 형식의 지역화된 리소스를 찾습니다.
+        /// </summary>
+        internal static System.Drawing.Bitmap tooltip_기울기 {
+            get {
+                object obj = ResourceManager.GetObject("tooltip_기울기", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   System.Drawing.Bitmap 형식의 지역화된 리소스를 찾습니다.
+        /// </summary>
+        internal static System.Drawing.Bitmap tooltip_목표값 {
+            get {
+                object obj = ResourceManager.GetObject("tooltip_목표값", resourceCulture);
                 return ((System.Drawing.Bitmap)(obj));
             }
         }

@@ -12,18 +12,48 @@ namespace JusungLevel_V2.Classes.Recording
         public double P2 { get; private set; }
         public double P3 { get; private set; }
         public double P4 { get; private set; }
+        public double P5 { get; private set; }
+        public double P6 { get; private set; }
 
-        private SerialSensorFrame(double p1, double p2, double p3, double p4)
+        private SerialSensorFrame(double p1, double p2, double p3, double p4, double p5, double p6)
         {
             P1 = p1;
             P2 = p2;
             P3 = p3;
             P4 = p4;
+            P5 = p5;
+            P6 = p6;
         }
 
         public static SerialSensorFrame Create(double p1, double p2, double p3, double p4)
         {
-            return new SerialSensorFrame(p1, p2, p3, p4);
+            return new SerialSensorFrame(p1, p2, p3, p4, double.NaN, double.NaN);
+        }
+
+        public static SerialSensorFrame Create(double p1, double p2, double p3, double p4, double p5, double p6)
+        {
+            return new SerialSensorFrame(p1, p2, p3, p4, p5, p6);
+        }
+
+        public double GetValue(int sensorNumber)
+        {
+            switch (sensorNumber)
+            {
+                case 1:
+                    return P1;
+                case 2:
+                    return P2;
+                case 3:
+                    return P3;
+                case 4:
+                    return P4;
+                case 5:
+                    return P5;
+                case 6:
+                    return P6;
+                default:
+                    return double.NaN;
+            }
         }
 
         public static bool TryParse(string frame, out SerialSensorFrame sensorFrame)
@@ -75,7 +105,13 @@ namespace JusungLevel_V2.Classes.Recording
                 return false;
             }
 
-            sensorFrame = new SerialSensorFrame(values["P1"], values["P2"], values["P3"], values["P4"]);
+            sensorFrame = new SerialSensorFrame(
+                values["P1"],
+                values["P2"],
+                values["P3"],
+                values["P4"],
+                values.ContainsKey("P5") ? values["P5"] : double.NaN,
+                values.ContainsKey("P6") ? values["P6"] : double.NaN);
             return true;
         }
 

@@ -33,7 +33,7 @@ using System.Runtime.InteropServices;
 // 기본값으로 할 수 있습니다.
 // [assembly: AssemblyVersion("1.0.*")]
 [assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("2026.08.31.1")]
+[assembly: AssemblyFileVersion("2026.09.10.1")]
 
 
 

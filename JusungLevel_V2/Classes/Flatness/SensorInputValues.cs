@@ -82,7 +82,7 @@ namespace JusungLevel_V2.Classes.Flatness
         {
             graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
 
-            using (Font valueFont = CreateFont(20F, FontStyle.Bold))
+            using (Font valueFont = CreateFont(16F, FontStyle.Bold))
             {
                 for (int i = 0; i < VisibleSensorCount; i++)
                 {

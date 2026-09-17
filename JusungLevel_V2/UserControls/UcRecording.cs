@@ -21,6 +21,7 @@ namespace JusungLevel_V2.UserControls
         private readonly SerialPort _serialPort = new SerialPort();
         private readonly StringBuilder _rxBuffer = new StringBuilder();
         private readonly BaumerModbusRtuPoller _baumerPoller = new BaumerModbusRtuPoller();
+        private readonly MeasurementFrameLogger _measurementFrameLogger = new MeasurementFrameLogger();
         private readonly Random _simulationRandom = new Random();
         private static readonly Size MainImageSize = new Size(1920, 1000);
         private const float SystemTimeFontSize = 12F;
@@ -147,8 +148,8 @@ namespace JusungLevel_V2.UserControls
             _saveResultBounds = RectHelper.FromLTRB(1610, 595, 1900, 635);
             _projectNoMetadataBounds = RectHelper.FromLTRB(1610, 650, 1900, 680);
             _adjustedByMetadataBounds = RectHelper.FromLTRB(1610, 680, 1900, 710);
-            _targetGuidanceBounds = RectHelper.FromLTRB(662, 58, 684, 80);
-            _tiltGuidanceBounds = RectHelper.FromLTRB(664, 264, 686, 286);
+            _targetGuidanceBounds = RectHelper.FromLTRB(874, 58, 897, 80);
+            _tiltGuidanceBounds = RectHelper.FromLTRB(774, 241, 819, 286);
             _levelingMenuBounds = RectHelper.FromLTRB(10, 50, 110, 150);
             _flatnessMenuBounds = RectHelper.FromLTRB(10, 160, 110, 260);
             _historyMenuBounds = RectHelper.FromLTRB(10, 270, 110, 370);
@@ -231,9 +232,22 @@ namespace JusungLevel_V2.UserControls
             _simulationTimer.Dispose();
             _pressedButtonTimer.Stop();
             _pressedButtonTimer.Dispose();
+            _measurementFrameLogger.Dispose();
             _serialPort.DataReceived -= serialPort_DataReceived;
             CloseSerialPort();
             _serialPort.Dispose();
+        }
+
+        private void StartMeasurementFrameLog(string sourceName)
+        {
+            try
+            {
+                _measurementFrameLogger.Start(sourceName);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "측정 데이터 로그 파일을 생성할 수 없습니다." + Environment.NewLine + ex.Message, "Measurement Log", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
 
         private void pictureBox1_Paint(object sender, PaintEventArgs e)
@@ -340,14 +354,14 @@ namespace JusungLevel_V2.UserControls
             if (_targetGuidanceBounds.Contains(e.Location))
             {
                 EndResultMetadataEditing();
-                ShowGuidancePopup(Properties.Resources.Guidance1, _targetGuidanceBounds);
+                ShowGuidancePopup(Properties.Resources.tooltip_목표값, _targetGuidanceBounds);
                 return;
             }
 
             if (_tiltGuidanceBounds.Contains(e.Location))
             {
                 EndResultMetadataEditing();
-                ShowGuidancePopup(Properties.Resources.Guidance2, _tiltGuidanceBounds);
+                ShowGuidancePopup(Properties.Resources.tooltip_기울기, _tiltGuidanceBounds);
                 return;
             }
 
@@ -419,6 +433,7 @@ namespace JusungLevel_V2.UserControls
 
                     if (_isSimulationMode || TryOpenSerialPort())
                     {
+                        StartMeasurementFrameLog("Recording");
                         _measurementSampleTimer.Start();
                         if (_isSimulationMode)
                         {
@@ -436,6 +451,7 @@ namespace JusungLevel_V2.UserControls
                 }
                 else if (wasReceiving && !measurement.IsReceiving)
                 {
+            _measurementFrameLogger.Stop();
             _measurementSampleTimer.Stop();
             _simulationTimer.Stop();
             CloseSerialPort();
@@ -1020,6 +1036,11 @@ namespace JusungLevel_V2.UserControls
             _lastLiveSensorFrame = liveFrame;
             _lastSensorFrameReceivedAt = DateTime.Now;
 
+            if (completeFrame != null)
+            {
+                _measurementFrameLogger.WriteFrame(completeFrame);
+            }
+
             SerialSensorFrame calibratedFrame = zeroCalibration.ApplyOffsets(liveFrame);
             ApplyCalibratedDisplay(calibratedFrame);
             UpdateSystemStatus();
@@ -1123,6 +1144,7 @@ namespace JusungLevel_V2.UserControls
         {
             _lastSensorFrameReceivedAt = DateTime.Now;
             _lastLiveSensorFrame = frame;
+            _measurementFrameLogger.WriteFrame(frame);
             SerialSensorFrame calibratedFrame = zeroCalibration.ApplyOffsets(frame);
 
             sensorReadings.UpdateValue("P1", calibratedFrame.P1);
@@ -1288,6 +1310,7 @@ namespace JusungLevel_V2.UserControls
         {
             _lastSensorFrameReceivedAt = DateTime.Now;
             _lastLiveSensorFrame = frame;
+            _measurementFrameLogger.WriteFrame(frame);
             SerialSensorFrame calibratedFrame = zeroCalibration.ApplyOffsets(frame);
 
             sensorReadings.UpdateValue("P1", calibratedFrame.P1);
@@ -1386,7 +1409,9 @@ namespace JusungLevel_V2.UserControls
                         dialog.P1Offset,
                         dialog.P2Offset,
                         dialog.P3Offset,
-                        dialog.P4Offset);
+                        dialog.P4Offset,
+                        dialog.P5Offset,
+                        dialog.P6Offset);
                     SharedZeroCalibration.UpdateFrom(zeroCalibration);
                 }
 
@@ -1445,6 +1470,7 @@ namespace JusungLevel_V2.UserControls
 
                 if (wasConnected)
                 {
+                    _measurementFrameLogger.Stop();
                     CloseSerialPort();
                     measurement.Stop();
                     _measurementSampleTimer.Stop();

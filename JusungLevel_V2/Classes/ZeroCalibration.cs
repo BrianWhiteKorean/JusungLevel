@@ -15,6 +15,8 @@ namespace JusungLevel_V2.Classes
         public double P2Offset { get { return Points["P2"].Value; } }
         public double P3Offset { get { return Points["P3"].Value; } }
         public double P4Offset { get { return Points["P4"].Value; } }
+        public double P5Offset { get { return Points["P5"].Value; } }
+        public double P6Offset { get { return Points["P6"].Value; } }
 
         public ZeroCalibrationModule(int left, int top, int right, int bottom)
         {
@@ -25,7 +27,9 @@ namespace JusungLevel_V2.Classes
                 { "P1", new PointData("P1", 0.00) },        // Height = 24
                 { "P2", new PointData("P2", 0.00) },        // Height = 24
                 { "P3", new PointData("P3", 0.00) },        // Height = 24
-                { "P4", new PointData("P4", 0.00) }         // Height = 24
+                { "P4", new PointData("P4", 0.00) },        // Height = 24
+                { "P5", new PointData("P5", 0.00) },        // Height = 24
+                { "P6", new PointData("P6", 0.00) }         // Height = 24
             };
 
             ResetValueRects();
@@ -35,10 +39,10 @@ namespace JusungLevel_V2.Classes
         {
             ValueRects = new Dictionary<string, Rectangle>
             {
-                { "P1", RectFromModule(65, 68, 141, 92) },
-                { "P2", RectFromModule(190, 68, 273, 92) },
-                { "P3", RectFromModule(65, 96, 141, 120) },
-                { "P4", RectFromModule(190, 96, 273, 120) }
+                { "P1", RectFromModule(55, 69, 141, 92) },
+                { "P2", RectFromModule(180, 69, 273, 92) },
+                { "P3", RectFromModule(55, 97, 141, 120) },
+                { "P4", RectFromModule(180, 97, 273, 120) }
             };
 
             ButtonBounds = RectFromModule(10, 126, 246, 166);
@@ -80,10 +84,17 @@ namespace JusungLevel_V2.Classes
 
         public void SetOffsets(double p1, double p2, double p3, double p4)
         {
+            SetOffsets(p1, p2, p3, p4, P5Offset, P6Offset);
+        }
+
+        public void SetOffsets(double p1, double p2, double p3, double p4, double p5, double p6)
+        {
             UpdateValue("P1", p1);
             UpdateValue("P2", p2);
             UpdateValue("P3", p3);
             UpdateValue("P4", p4);
+            UpdateValue("P5", p5);
+            UpdateValue("P6", p6);
         }
 
         public SerialSensorFrame ApplyOffsets(SerialSensorFrame frame)
@@ -92,7 +103,9 @@ namespace JusungLevel_V2.Classes
                 frame.P1 + P1Offset,
                 frame.P2 + P2Offset,
                 frame.P3 + P3Offset,
-                frame.P4 + P4Offset);
+                frame.P4 + P4Offset,
+                frame.P5 + P5Offset,
+                frame.P6 + P6Offset);
         }
 
         public bool HandleClick(Point location)
@@ -115,10 +128,10 @@ namespace JusungLevel_V2.Classes
             using (Font valueFont = new Font(baseFont.FontFamily, 14F, FontStyle.Bold))
             using (SolidBrush valueBrush = new SolidBrush(Color.FromArgb(0, 180, 255)))
             {
-                DrawValue(graphics, "P1", valueFont, valueBrush);
-                DrawValue(graphics, "P2", valueFont, valueBrush);
-                DrawValue(graphics, "P3", valueFont, valueBrush);
-                DrawValue(graphics, "P4", valueFont, valueBrush);
+                foreach (string name in ValueRects.Keys)
+                {
+                    DrawValue(graphics, name, valueFont, valueBrush);
+                }
             }
         }
 
@@ -135,7 +148,7 @@ namespace JusungLevel_V2.Classes
                 format.LineAlignment = StringAlignment.Center;
                 format.Trimming = StringTrimming.EllipsisCharacter;
 
-                graphics.DrawString(Points[name].Value.ToString("0.00"), font, brush, ValueRects[name], format);
+                graphics.DrawString(Points[name].Value.ToString("0.000"), font, brush, ValueRects[name], format);
             }
         }
     }
@@ -145,6 +158,8 @@ namespace JusungLevel_V2.Classes
         private static double _p2Offset;
         private static double _p3Offset;
         private static double _p4Offset;
+        private static double _p5Offset;
+        private static double _p6Offset;
 
         public static void ApplyTo(ZeroCalibrationModule calibration)
         {
@@ -153,7 +168,7 @@ namespace JusungLevel_V2.Classes
                 return;
             }
 
-            calibration.SetOffsets(_p1Offset, _p2Offset, _p3Offset, _p4Offset);
+            calibration.SetOffsets(_p1Offset, _p2Offset, _p3Offset, _p4Offset, _p5Offset, _p6Offset);
         }
 
         public static void UpdateFrom(ZeroCalibrationModule calibration)
@@ -167,6 +182,8 @@ namespace JusungLevel_V2.Classes
             _p2Offset = calibration.P2Offset;
             _p3Offset = calibration.P3Offset;
             _p4Offset = calibration.P4Offset;
+            _p5Offset = calibration.P5Offset;
+            _p6Offset = calibration.P6Offset;
         }
     }
 }

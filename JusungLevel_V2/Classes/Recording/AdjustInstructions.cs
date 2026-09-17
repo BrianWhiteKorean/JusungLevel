@@ -4,6 +4,9 @@ using System.Drawing.Drawing2D;
 
 namespace JusungLevel_V2.Classes.Recording
 {
+    /// <summary>
+    /// 지시권장액션
+    /// </summary>
     public class AdjustInstructions
     {
         private const double DisplayEpsilon = 0.000001;
@@ -24,28 +27,28 @@ namespace JusungLevel_V2.Classes.Recording
             {
                 new BoltAdjustment("P1", 8,                                 // cardLeft
                                         new Rectangle(52, 86, 122, 22),     // specInRect
-                                        new Rectangle(14, 135, 192, 36),    // amountRect
+                                        new Rectangle(14, 135, 172, 36),    // amountRect
                                         new Rectangle(138, 150, 32, 12),    // mmUnitRect
                                         new Rectangle(21, 181, 91, 28),     // upButtonRect
                                         new Rectangle(115, 181, 92, 28)),   // downButtonRect
 
                 new BoltAdjustment("P2", 216,                               // cardLeft
                                         new Rectangle(270, 86, 122, 22),    // specInRect
-                                        new Rectangle(228, 135, 192, 36),   // amountRect
+                                        new Rectangle(228, 135, 172, 36),   // amountRect
                                         new Rectangle(354, 150, 32, 12),    // mmUnitRect
                                         new Rectangle(238, 181, 91, 28),    // upButtonRect
                                         new Rectangle(333, 181, 92, 28)),   // downButtonRect
 
                 new BoltAdjustment("P3", 424,                               // cardLeft
                                         new Rectangle(488, 86, 122, 22),    // specInRect
-                                        new Rectangle(448, 135, 192, 36),   // amountRect
+                                        new Rectangle(448, 135, 172, 36),   // amountRect
                                         new Rectangle(573, 150, 32, 12),    // mmUnitRect
                                         new Rectangle(456, 181, 91, 28),    // upButtonRect
                                         new Rectangle(551, 181, 92, 28)),   // downButtonRect
 
                 new BoltAdjustment("P4", 632,                               // cardLeft
                                         new Rectangle(708, 86, 122, 22),    // specInRect
-                                        new Rectangle(666, 135, 192, 36),   // amountRect
+                                        new Rectangle(666, 135, 172, 36),   // amountRect
                                         new Rectangle(790, 150, 32, 12),    // mmUnitRect
                                         new Rectangle(674, 181, 91, 28),    // upButtonRect
                                         new Rectangle(769, 181, 92, 28))    // downButtonRect

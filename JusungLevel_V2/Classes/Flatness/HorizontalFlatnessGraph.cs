@@ -13,6 +13,7 @@ namespace JusungLevel_V2.Classes.Flatness
         private const double UpperSpecLimit = 0.6;
         private const double LowerSpecLimit = -0.6;
         private readonly List<GraphSample> _samples = new List<GraphSample>();
+        private DateTime _measurementStartedAt = DateTime.MinValue;
         private readonly bool[] _channelVisible = { true, true, true, true, true, false };
         private readonly Rectangle[] _channelCheckBoxBounds = new Rectangle[ChannelCount];
         private readonly Color[] _channelColors =
@@ -134,6 +135,13 @@ namespace JusungLevel_V2.Classes.Flatness
         public void ClearSamples()
         {
             _samples.Clear();
+            _measurementStartedAt = DateTime.MinValue;
+        }
+
+        public void BeginMeasurement(DateTime startedAt)
+        {
+            _samples.Clear();
+            _measurementStartedAt = startedAt;
         }
 
         public void Draw(Graphics graphics)
@@ -261,7 +269,7 @@ namespace JusungLevel_V2.Classes.Flatness
                     int y = PlotBounds.Top + (int)(PlotBounds.Height * ratio);
 
                     graphics.DrawLine(gridPen, PlotBounds.Left, y, PlotBounds.Right, y);
-                    graphics.DrawString(value.ToString("0.0"), labelFont, textBrush, new Rectangle(PlotBounds.Left - 44, y - 9, 36, 18), centerFormat);
+                    graphics.DrawString(value.ToString("0.00"), labelFont, textBrush, new Rectangle(PlotBounds.Left - 44, y - 9, 36, 18), centerFormat);
                 }
 
                 graphics.DrawString("Height(mm)", labelFont, textBrush, RectFromModule(20, 40, 120, 62));
@@ -314,14 +322,19 @@ namespace JusungLevel_V2.Classes.Flatness
 
                         foreach (GraphSample sample in _samples)
                         {
-                            double ageSeconds = (now - sample.MeasuredAt).TotalSeconds;
-                            if (ageSeconds < 0 || ageSeconds > TimeRangeSeconds || double.IsNaN(sample.Values[channel]))
+                            if (double.IsNaN(sample.Values[channel]))
                             {
                                 previous = null;
                                 continue;
                             }
 
-                            int x = PlotBounds.Right - (int)((ageSeconds / TimeRangeSeconds) * PlotBounds.Width);
+                            int x;
+                            if (!TryGetX(sample.MeasuredAt, now, out x))
+                            {
+                                previous = null;
+                                continue;
+                            }
+
                             int y = GetY(sample.Values[channel], minY, maxY);
                             Point current = new Point(x, y);
 
@@ -337,6 +350,41 @@ namespace JusungLevel_V2.Classes.Flatness
 
                 graphics.Clip = previousClip;
             }
+        }
+
+        private bool TryGetX(DateTime measuredAt, DateTime now, out int x)
+        {
+            x = 0;
+
+            if (_measurementStartedAt != DateTime.MinValue)
+            {
+                double elapsedSeconds = (measuredAt - _measurementStartedAt).TotalSeconds;
+                double currentElapsedSeconds = (now - _measurementStartedAt).TotalSeconds;
+                if (elapsedSeconds < 0)
+                {
+                    return false;
+                }
+
+                if (currentElapsedSeconds <= TimeRangeSeconds)
+                {
+                    if (elapsedSeconds > TimeRangeSeconds)
+                    {
+                        return false;
+                    }
+
+                    x = PlotBounds.Left + (int)((elapsedSeconds / TimeRangeSeconds) * PlotBounds.Width);
+                    return true;
+                }
+            }
+
+            double ageSeconds = (now - measuredAt).TotalSeconds;
+            if (ageSeconds < 0 || ageSeconds > TimeRangeSeconds)
+            {
+                return false;
+            }
+
+            x = PlotBounds.Right - (int)((ageSeconds / TimeRangeSeconds) * PlotBounds.Width);
+            return true;
         }
 
         private void DrawSelectedCheckBoxes(Graphics graphics)

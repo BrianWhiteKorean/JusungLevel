@@ -15,6 +15,7 @@ namespace JusungLevel_V2.Classes.Flatness
         public double HorizontalVerticalFlatness { get; private set; }
         public string Result { get; private set; }
         public bool HasAverage { get; private set; }
+        public bool HasResult { get; private set; }
 
         public MeasurementResult(int left, int top, int right, int bottom)
         {
@@ -47,6 +48,7 @@ namespace JusungLevel_V2.Classes.Flatness
             HorizontalVerticalFlatness = horizontalVerticalFlatness;
             Result = result == "OK" ? "OK" : "REJECT";
             HasAverage = true;
+            HasResult = true;
         }
 
         public void UpdateAverage(double average)
@@ -64,6 +66,7 @@ namespace JusungLevel_V2.Classes.Flatness
             HorizontalVerticalFlatness = 0.0;
             Result = string.Empty;
             HasAverage = false;
+            HasResult = false;
         }
 
         public bool HandleClick(Point location)
@@ -99,8 +102,12 @@ namespace JusungLevel_V2.Classes.Flatness
 
                 DrawValue(graphics, "Average", Average, valueFont, valueBrush);
 
-                if (!string.IsNullOrEmpty(Result))
+                if (HasResult)
                 {
+                    DrawValue(graphics, "MainDiskFlatness", MainDiskFlatness, valueFont, valueBrush);
+                    DrawValue(graphics, "HorizontalVerticalMin", HorizontalVerticalMin, valueFont, valueBrush);
+                    DrawValue(graphics, "HorizontalVerticalMax", HorizontalVerticalMax, valueFont, valueBrush);
+                    DrawValue(graphics, "HorizontalVerticalFlatness", HorizontalVerticalFlatness, valueFont, valueBrush);
                     DrawText(graphics, ValueRects["Result"], Result, resultFont, Result == "OK" ? okBrush : rejectBrush, StringAlignment.Center);
                 }
             }

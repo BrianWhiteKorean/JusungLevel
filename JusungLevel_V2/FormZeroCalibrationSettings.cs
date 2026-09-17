@@ -14,9 +14,9 @@ namespace JusungLevel_V2
         private readonly Func<SerialSensorFrame> _liveFrameProvider;
         private readonly Timer _liveRefreshTimer = new Timer();
         private readonly Timer _offsetRepeatTimer = new Timer();
-        private readonly TextBox[] _offsetInputs = new TextBox[4];
-        private readonly Label[] _liveLabels = new Label[4];
-        private readonly Label[] _calibratedLabels = new Label[4];
+        private readonly TextBox[] _offsetInputs = new TextBox[6];
+        private readonly Label[] _liveLabels = new Label[6];
+        private readonly Label[] _calibratedLabels = new Label[6];
         private int _repeatOffsetIndex = -1;
         private double _repeatOffsetDelta;
         private Button _captureButton;
@@ -25,6 +25,13 @@ namespace JusungLevel_V2
         public double P2Offset { get { return GetOffsetValue(1); } }
         public double P3Offset { get { return GetOffsetValue(2); } }
         public double P4Offset { get { return GetOffsetValue(3); } }
+        public double P5Offset { get { return GetOffsetValue(4); } }
+        public double P6Offset { get { return GetOffsetValue(5); } }
+
+        public FormZeroCalibrationSettings(SerialSensorFrame liveFrame, bool hasLiveValues, ZeroCalibrationModule calibration)
+            : this(liveFrame, hasLiveValues, calibration, null)
+        {
+        }
 
         public FormZeroCalibrationSettings(SerialSensorFrame liveFrame, bool hasLiveValues, ZeroCalibrationModule calibration, Func<SerialSensorFrame> liveFrameProvider)
         {
@@ -35,27 +42,29 @@ namespace JusungLevel_V2
                 hasLiveValues ? liveFrame.P1 : 0.0,
                 hasLiveValues ? liveFrame.P2 : 0.0,
                 hasLiveValues ? liveFrame.P3 : 0.0,
-                hasLiveValues ? liveFrame.P4 : 0.0
+                hasLiveValues ? liveFrame.P4 : 0.0,
+                hasLiveValues ? liveFrame.P5 : 0.0,
+                hasLiveValues ? liveFrame.P6 : 0.0
             };
 
             Text = "Zero Calibration";
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             StartPosition = FormStartPosition.CenterParent;
-            FormBorderStyle = FormBorderStyle.Fixed3D;
+            FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             MinimizeBox = false;
-            ClientSize = new Size(620, 490);
-            BackColor = Color.FromArgb(4, 18, 28);
+            ClientSize = Properties.Resources.popup.Size;
+            BackgroundImage = Properties.Resources.popup;
+            BackgroundImageLayout = ImageLayout.None;
+            BackColor = Color.FromArgb(17, 24, 39);
             ForeColor = Color.White;
             Font = CreateDialogFont(9F);
 
-            BuildHeader();
             BuildGrid(calibration);
             BuildCommandArea();
 
             KeyPreview = true;
             KeyDown += FormZeroCalibrationSettings_KeyDown;
-            Paint += FormZeroCalibrationSettings_Paint;
             RefreshCalibratedValues();
             ConfigureOffsetRepeatTimer();
             ConfigureLiveRefreshTimer();
@@ -124,83 +133,41 @@ namespace JusungLevel_V2
             };
         }
 
-        private void FormZeroCalibrationSettings_Paint(object sender, PaintEventArgs e)
-        {
-            using (Pen outerPen = new Pen(Color.FromArgb(210, 230, 240), 2))
-            using (Pen innerPen = new Pen(Color.FromArgb(0, 180, 255), 1))
-            {
-                Rectangle outerRect = new Rectangle(0, 0, ClientSize.Width - 1, ClientSize.Height - 1);
-                Rectangle innerRect = new Rectangle(3, 3, ClientSize.Width - 7, ClientSize.Height - 7);
-
-                e.Graphics.DrawRectangle(outerPen, outerRect);
-                e.Graphics.DrawRectangle(innerPen, innerRect);
-            }
-        }
-
-        private void BuildHeader()
-        {
-            Panel panel = new Panel
-            {
-                Location = new Point(14, 14),
-                Size = new Size(592, 62),
-                BackColor = Color.FromArgb(8, 28, 42),
-                BorderStyle = BorderStyle.FixedSingle
-            };
-
-            Label info = new Label
-            {
-                AutoSize = false,
-                Location = new Point(18, 10),
-                Size = new Size(555, 42),
-                Text = "Live 값을 기준으로 [Capture Zero]를 누르면 0점 보정값을 계산합니다.",
-                ForeColor = Color.White
-            };
-
-            panel.Controls.Add(info);
-            Controls.Add(panel);
-        }
-
         private void BuildGrid(ZeroCalibrationModule calibration)
         {
-            string[] channels =
-            {
-                "P1 (Left-Front)",
-                "P2 (Right-Front)",
-                "P3 (Right-Rear)",
-                "P4 (Left-Rear)"
-            };
-
             double[] offsets =
             {
                 calibration.P1Offset,
                 calibration.P2Offset,
                 calibration.P3Offset,
-                calibration.P4Offset
+                calibration.P4Offset,
+                calibration.P5Offset,
+                calibration.P6Offset
             };
 
-            int left = 14;
-            int top = 86;
-            int rowHeight = 44;
+            int liveLeft = 154;
+            int offsetLeft = 309;
+            int spinLeft = 419;
+            int calibratedLeft = 443;
+            int firstRowTop = 108;
+            int rowHeight = 39;
 
-            AddHeaderLabel("Channel", left, top, 112);
-            AddHeaderLabel("Live (mm)", left + 112, top, 94);
-            AddHeaderLabel("Zero Offset (mm)", left + 206, top, 112);
-            AddHeaderLabel("Calibrated (mm)", left + 318, top, 94);
-
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < _offsetInputs.Length; i++)
             {
-                int rowTop = top + 52 + (i * rowHeight);
+                int rowTop = firstRowTop + (i * rowHeight);
 
-                AddCellLabel(channels[i], left, rowTop, 112, Color.White, ContentAlignment.MiddleLeft);
-                _liveLabels[i] = AddCellLabel(GetLiveValueText(i), left + 112, rowTop, 94, Color.FromArgb(95, 215, 35), ContentAlignment.MiddleCenter);
+                _liveLabels[i] = AddValueLabel(GetLiveValueText(i), liveLeft, rowTop, 145, Color.FromArgb(95, 215, 35));
 
                 TextBox offsetInput = new TextBox
                 {
-                    Location = new Point(left + 214, rowTop + 8),
-                    Size = new Size(68, 24),
+                    Location = new Point(offsetLeft, rowTop + 5),
+                    Size = new Size(106, 20),
                     Text = FormatOffset(offsets[i]),
                     TextAlign = HorizontalAlignment.Left
                 };
+                offsetInput.BackColor = Color.FromArgb(17, 24, 39);
+                offsetInput.ForeColor = Color.White;
+                offsetInput.BorderStyle = BorderStyle.None;
                 offsetInput.TextChanged += delegate { RefreshCalibratedValues(); };
                 offsetInput.Leave += delegate(object sender, EventArgs e)
                 {
@@ -209,9 +176,9 @@ namespace JusungLevel_V2
                 _offsetInputs[i] = offsetInput;
                 Controls.Add(offsetInput);
 
-                AddOffsetSpinButtons(i, left + 284, rowTop + 8);
+                AddOffsetSpinButtons(i, spinLeft, rowTop);
 
-                Label calibrated = AddCellLabel("0.000", left + 318, rowTop, 94, Color.FromArgb(0, 180, 255), ContentAlignment.MiddleCenter);
+                Label calibrated = AddValueLabel("0.000", calibratedLeft, rowTop, 145, Color.FromArgb(0, 180, 255));
                 _calibratedLabels[i] = calibrated;
             }
         }
@@ -248,9 +215,9 @@ namespace JusungLevel_V2
             Button button = new Button
             {
                 Location = new Point(left, top),
-                Size = new Size(22, 12),
+                Size = new Size(20, 14),
                 Text = string.Empty,
-                BackColor = Color.FromArgb(230, 235, 238),
+                BackColor = Color.White,
                 ForeColor = Color.Black,
                 FlatStyle = FlatStyle.Flat,
                 TabStop = false
@@ -294,72 +261,92 @@ namespace JusungLevel_V2
 
         private void BuildCommandArea()
         {
-            Label formula = new Label
-            {
-                AutoSize = false,
-                Location = new Point(14, 342),
-                Size = new Size(244, 70),
-                BorderStyle = BorderStyle.FixedSingle,
-                ForeColor = Color.FromArgb(0, 180, 255),
-                Text = "Calibrated = Live + Offset\r\n\r\nCapture Zero: Offset = -Live"
-            };
-            Controls.Add(formula);
-
             _captureButton = new Button
             {
-                Location = new Point(270, 342),
-                Size = new Size(174, 70),
-                Text = "Capture Zero\r\n현재 값을 0점으로 보정",
-                BackColor = Color.FromArgb(0, 86, 180),
-                ForeColor = Color.White,
-                FlatStyle = FlatStyle.Flat,
-                Enabled = HasAnyValidLiveValue()
+                Location = new Point(303, 347),
+                Size = new Size(138, 84),
+                Text = string.Empty,
+                FlatStyle = FlatStyle.Flat
             };
+            ConfigureDialogImageButton(
+                _captureButton,
+                Properties.Resources.dlg_btn_CaptureZero,
+                Properties.Resources.dlg_btn_CaptureZero_on);
             _captureButton.Click += delegate { CaptureZero(); };
             Controls.Add(_captureButton);
 
             Button resetButton = new Button
             {
-                Location = new Point(452, 342),
-                Size = new Size(154, 70),
-                Text = "Reset\r\nOffset 초기화 (0)",
-                BackColor = Color.FromArgb(38, 48, 56),
-                ForeColor = Color.White,
+                Location = new Point(450, 347),
+                Size = new Size(138, 84),
+                Text = string.Empty,
                 FlatStyle = FlatStyle.Flat
             };
+            ConfigureDialogImageButton(
+                resetButton,
+                Properties.Resources.dlg_btn_Reset,
+                Properties.Resources.dlg_btn_Reset_on);
             resetButton.Click += delegate { ResetOffsets(); };
             Controls.Add(resetButton);
 
             Button saveButton = new Button
             {
                 DialogResult = DialogResult.OK,
-                Location = new Point(346, 430),
-                Size = Properties.Resources.Save.Size,
+                Location = new Point(10, 441),
+                Size = Properties.Resources.dlg_btn_Save.Size,
                 Text = string.Empty,
-                BackgroundImage = Properties.Resources.Save,
-                BackgroundImageLayout = ImageLayout.Stretch,
                 FlatStyle = FlatStyle.Flat
             };
-            saveButton.FlatAppearance.BorderSize = 0;
-            saveButton.FlatAppearance.MouseDownBackColor = Color.Transparent;
-            saveButton.FlatAppearance.MouseOverBackColor = Color.Transparent;
+            ConfigureDialogImageButton(
+                saveButton,
+                Properties.Resources.dlg_btn_Save,
+                Properties.Resources.dlg_btn_Save_on);
 
             Button cancelButton = new Button
             {
                 DialogResult = DialogResult.Cancel,
-                Location = new Point(500, 430),
-                Size = Properties.Resources.Cancel.Size,
+                Location = new Point(304, 441),
+                Size = Properties.Resources.dlg_btn_Cancel.Size,
                 Text = string.Empty,
-                BackgroundImage = Properties.Resources.Cancel,
-                BackgroundImageLayout = ImageLayout.Stretch,
                 FlatStyle = FlatStyle.Flat
             };
-            cancelButton.FlatAppearance.BorderSize = 0;
-            cancelButton.FlatAppearance.MouseDownBackColor = Color.Transparent;
-            cancelButton.FlatAppearance.MouseOverBackColor = Color.Transparent;
+            ConfigureDialogImageButton(
+                cancelButton,
+                Properties.Resources.dlg_btn_Cancel,
+                Properties.Resources.dlg_btn_Cancel_on);
 
             Controls.Add(saveButton);
             Controls.Add(cancelButton);
+        }
+
+        private void ConfigureDialogImageButton(Button button, Image normalImage, Image pressedImage)
+        {
+            button.BackColor = Color.Transparent;
+            button.ForeColor = Color.Transparent;
+            button.BackgroundImage = normalImage;
+            button.BackgroundImageLayout = ImageLayout.Stretch;
+            button.FlatAppearance.BorderSize = 0;
+            button.FlatAppearance.MouseDownBackColor = Color.Transparent;
+            button.FlatAppearance.MouseOverBackColor = Color.Transparent;
+            button.TabStop = false;
+            button.UseVisualStyleBackColor = false;
+            button.Cursor = Cursors.Hand;
+
+            button.MouseDown += delegate(object sender, MouseEventArgs e)
+            {
+                if (e.Button == MouseButtons.Left)
+                {
+                    ((Button)sender).BackgroundImage = pressedImage;
+                }
+            };
+            button.MouseUp += delegate(object sender, MouseEventArgs e)
+            {
+                ((Button)sender).BackgroundImage = normalImage;
+            };
+            button.MouseLeave += delegate(object sender, EventArgs e)
+            {
+                ((Button)sender).BackgroundImage = normalImage;
+            };
         }
 
         private void FormZeroCalibrationSettings_KeyDown(object sender, KeyEventArgs e)
@@ -449,6 +436,8 @@ namespace JusungLevel_V2
                 _liveValues[1] = liveFrame.P2;
                 _liveValues[2] = liveFrame.P3;
                 _liveValues[3] = liveFrame.P4;
+                _liveValues[4] = liveFrame.P5;
+                _liveValues[5] = liveFrame.P6;
             }
             else
             {
@@ -461,10 +450,6 @@ namespace JusungLevel_V2
             RefreshLiveValueLabels();
             RefreshCalibratedValues();
 
-            if (_captureButton != null)
-            {
-                _captureButton.Enabled = HasAnyValidLiveValue();
-            }
         }
 
         private void RefreshLiveValueLabels()
@@ -509,6 +494,23 @@ namespace JusungLevel_V2
         {
             Label label = AddCellLabel(text, left, top, width, Color.White, ContentAlignment.MiddleCenter);
             label.BackColor = Color.FromArgb(8, 28, 42);
+        }
+
+        private Label AddValueLabel(string text, int left, int top, int width, Color color)
+        {
+            Label label = new Label
+            {
+                AutoSize = false,
+                Location = new Point(left, top),
+                Size = new Size(width, 29),
+                Text = text,
+                ForeColor = color,
+                BackColor = Color.Transparent,
+                TextAlign = ContentAlignment.MiddleCenter
+            };
+
+            Controls.Add(label);
+            return label;
         }
 
         private Label AddCellLabel(string text, int left, int top, int width, Color color, ContentAlignment alignment)

@@ -75,7 +75,6 @@ namespace JusungLevel_V2.Classes.Flatness
         {
             Bounds = RectHelper.FromLTRB(left, top, right, bottom);
             ResetLayout();
-            LoadDefaultEntry();
         }
 
         public void ResetLayout()
@@ -180,26 +179,6 @@ namespace JusungLevel_V2.Classes.Flatness
                     rowTop += rowHeight;
                 }
             }
-        }
-
-        private void LoadDefaultEntry()
-        {
-            Add(new FlatnessHistoryEntry(
-                _nextNo++,
-                new DateTime(2026, 8, 13, 13, 0, 0),
-                4.92,
-                5.13,
-                1.22,
-                1.44,
-                2.44,
-                3.22,
-                2.44,
-                1.44,
-                4.92,
-                5.13,
-                0.21,
-                -0.45,
-                "OK"));
         }
 
         private void DrawEntry(
